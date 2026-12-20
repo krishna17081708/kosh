@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: kosh
+  config:
+    # Load secrets from a git-ignored .env file (KEY=value lines, read as a .properties file).
+    # Both locations are optional: in Docker/CI the same keys come from real environment variables instead.
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+
+  datasource:
+    # ${NAME} is resolved from environment variables or the imported .env file.
+    # No defaults for credentials on purpose: a missing value must fail loudly at startup.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      # Flyway owns the schema. Hibernate only checks that entities match the tables and fails startup if not.
+      ddl-auto: validate
+    # Close the DB session when the service layer returns, not after the HTTP response is rendered.
+    # Keeps transactions short and makes lazy-loading mistakes fail early (explained in Step 4).
+    open-in-view: false
+    properties:
+      hibernate:
+        # Store all timestamps in UTC; convert to Asia/Kolkata only for business rules and display.
+        jdbc:
+          time_zone: UTC
+
+server:
+  # 8080 is taken on this laptop by the Oracle Database listener (TNSLSNR), so Kosh defaults to 8081.
+  port: ${SERVER_PORT:8081}
+
+kosh:
+  # Business time zone for daily limits and fraud rules (PLAN decision D11).
+  zone: ${KOSH_ZONE:Asia/Kolkata}
