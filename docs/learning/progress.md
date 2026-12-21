@@ -21,4 +21,14 @@
   - Why `new BigDecimal("0.00")` not `new BigDecimal(0.00)`, and `signum()` vs `equals(BigDecimal.ZERO)` (not answered).
 - Practice: LedgerEntryTest (done; review notes: consistent assertion style, unused variable).
   Fix EntityMappingTest after V2 (skipped: Claude fixed it).
-- Checkpoint: pending.
+- Checkpoint (2026-12-21):
+  - Q1 startup flow: correctness solid (config → DB → Flyway → Hibernate validate → SystemAccounts);
+    depth partial (Flyway validates checksums of applied migrations before migrating; not mentioned);
+    failure modes partial (only SystemAccounts; each stage stops startup on failure).
+  - Q2 decisions: Flyway (solid why, missing cost); no setBalance (solid why, missing cost);
+    ids vs @ManyToOne (missing); BigDecimal (partial: binary fractions, missing cost).
+  - Q3 failure mode: partial. Named ck_accounts_owner correctly; did not explain the money impact.
+  - Overall: understands WHAT and mostly WHY; weakest on TRADE-OFFS (the cost of each decision).
+- Practice assigned: test that MySQL rejects a USER_WALLET with balance -1.00 (ck_accounts_wallet_non_negative),
+  using a native INSERT in a @Transactional test and assertThrows. (status: pending)
+- Focus for milestone 2: state the cost of every decision, not only the benefit.
