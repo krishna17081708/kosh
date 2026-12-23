@@ -3,6 +3,7 @@ package com.kosh.auth;
 import com.kosh.user.Role;
 import com.kosh.user.User;
 import com.kosh.user.UserRepository;
+import com.kosh.TestData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class AuthFlowTest {
 
+    private final String email = TestData.uniqueEmail("asha"); // new instance per test method → new email
     @Autowired private MockMvc mockMvc;
     @Autowired private AuthService authService;
     @Autowired private JwtService jwtService;
@@ -33,12 +35,12 @@ class AuthFlowTest {
 
     @Test
     void meWithValidTokenReturnsProfileAndWalletButNoPassword() throws Exception {
-        User user = authService.register(new RegisterRequest("Asha Rao", "asha@example.com", "correct-horse-42"));
+        User user = authService.register(new RegisterRequest("Asha Rao", email, "correct-horse-42"));
 
         mockMvc.perform(get("/api/me").header("Authorization", bearer(jwtService.issue(user))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(user.getId()))
-                .andExpect(jsonPath("$.email").value("asha@example.com"))
+                .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.wallet.balance").value(0.00))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andExpect(jsonPath("$.password").doesNotExist());
@@ -58,8 +60,8 @@ class AuthFlowTest {
 
     @Test
     void adminRouteRejectsUserTokenWith403AndAcceptsAdminToken() throws Exception {
-        User user = authService.register(new RegisterRequest("Asha Rao", "asha@example.com", "correct-horse-42"));
-        User admin = users.save(new User("Kosh Admin", "admin-test@example.com", "unused-hash", Role.ADMIN, Instant.now()));
+        User user = authService.register(new RegisterRequest("Asha Rao", email, "correct-horse-42"));
+        User admin = users.save(new User("Kosh Admin", TestData.uniqueEmail("admin"), "unused-hash", Role.ADMIN, Instant.now()));
 
         mockMvc.perform(get("/api/admin/users").header("Authorization", bearer(jwtService.issue(user))))
                 .andExpect(status().isForbidden())

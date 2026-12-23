@@ -6,6 +6,7 @@ import com.kosh.account.AccountType;
 import com.kosh.user.Role;
 import com.kosh.user.User;
 import com.kosh.user.UserRepository;
+import com.kosh.TestData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class RegisterTest {
 
+    private final String email = TestData.uniqueEmail("asha"); // new instance per test method → new email
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository users;
     @Autowired private AccountRepository accounts;
@@ -46,14 +48,14 @@ class RegisterTest {
     @Test
     void registerStoresHashNotPasswordAndCreatesEmptyWallet() throws Exception {
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body("Asha Rao", "  Asha@Example.com ", "correct-horse-42")))
+                        .content(body("Asha Rao", "  " + email.toUpperCase() + " ", "correct-horse-42")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.email").value("asha@example.com"))
+                .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.role").value("USER"))
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
-        User saved = users.findByEmail("asha@example.com").orElseThrow();
+        User saved = users.findByEmail(email).orElseThrow();
         assertNotEquals("correct-horse-42", saved.getPasswordHash());
         assertTrue(passwordEncoder.matches("correct-horse-42", saved.getPasswordHash()));
         assertEquals(Role.USER, saved.getRole());
@@ -66,11 +68,11 @@ class RegisterTest {
     @Test
     void duplicateEmailIgnoringCaseIs409() throws Exception {
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body("Asha Rao", "asha@example.com", "correct-horse-42")))
+                        .content(body("Asha Rao", email, "correct-horse-42")))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(body("Someone Else", "ASHA@example.com", "another-pass-99")))
+                        .content(body("Someone Else", email.toUpperCase(), "another-pass-99")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));
     }

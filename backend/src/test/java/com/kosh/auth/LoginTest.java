@@ -2,6 +2,7 @@ package com.kosh.auth;
 
 import com.jayway.jsonpath.JsonPath;
 import com.kosh.user.User;
+import com.kosh.TestData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class LoginTest {
 
+    private final String email = TestData.uniqueEmail("asha"); // new instance per test method → new email
     @Autowired private MockMvc mockMvc;
     @Autowired private AuthService authService;
     @Autowired private JwtService jwtService;
@@ -32,10 +34,10 @@ class LoginTest {
 
     @Test
     void loginReturnsVerifiableTokenForThatUser() throws Exception {
-        User user = authService.register(new RegisterRequest("Asha Rao", "asha@example.com", "correct-horse-42"));
+        User user = authService.register(new RegisterRequest("Asha Rao", email, "correct-horse-42"));
 
         String json = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content(body("Asha@Example.com", "correct-horse-42")))
+                        .content(body(email.toUpperCase(), "correct-horse-42")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.expiresIn").value(3600))
@@ -48,11 +50,11 @@ class LoginTest {
 
     @Test
     void wrongPasswordAndUnknownEmailGiveTheSame401() throws Exception {
-        authService.register(new RegisterRequest("Asha Rao", "asha@example.com", "correct-horse-42"));
+        authService.register(new RegisterRequest("Asha Rao", email, "correct-horse-42"));
 
         for (String[] attempt : new String[][] {
-                {"asha@example.com", "wrong-password"},     // email exists
-                {"nobody@example.com", "correct-horse-42"}  // email doesn't
+                {email, "wrong-password"},     // email exists
+                {TestData.uniqueEmail("nobody"), "correct-horse-42"}  // email doesn't
         }) {
             mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                             .content(body(attempt[0], attempt[1])))

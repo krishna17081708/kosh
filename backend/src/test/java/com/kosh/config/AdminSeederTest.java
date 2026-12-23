@@ -6,6 +6,7 @@ import com.kosh.auth.RegisterRequest;
 import com.kosh.user.Role;
 import com.kosh.user.User;
 import com.kosh.user.UserRepository;
+import com.kosh.TestData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Transactional
 class AdminSeederTest {
 
+    private final String squatter = TestData.uniqueEmail("squatter");
     @Autowired private AdminSeeder seeder;
     @Autowired private UserRepository users;
     @Autowired private AccountRepository accounts;
@@ -48,10 +50,10 @@ class AdminSeederTest {
 
     @Test
     void refusesToPromoteAnExistingNormalUser() {
-        authService.register(new RegisterRequest("Squatter", "squatter@example.com", "squatter-pass-1"));
-        AdminSeeder hijacked = new AdminSeeder(users, passwordEncoder, clock, "squatter@example.com", "admin-pass-123");
+        authService.register(new RegisterRequest("Squatter", squatter, "squatter-pass-1"));
+        AdminSeeder hijacked = new AdminSeeder(users, passwordEncoder, clock, squatter, "admin-pass-123");
 
         assertThrows(IllegalStateException.class, () -> hijacked.run(null));
-        assertEquals(Role.USER, users.findByEmail("squatter@example.com").orElseThrow().getRole());
+        assertEquals(Role.USER, users.findByEmail(squatter).orElseThrow().getRole());
     }
 }
