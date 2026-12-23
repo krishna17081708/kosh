@@ -1,6 +1,10 @@
 package com.kosh.account;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,4 +18,12 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     List<Account> findByType(AccountType type);
 
     Optional<Account> findByUserId(Long userId);
+
+    /**
+     * SELECT ... FOR UPDATE: takes an exclusive row lock that is held until the surrounding transaction ends.
+     * Another transaction locking the same row waits here. Only AccountLocker should call this.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Account a where a.id = :id")
+    Optional<Account> findByIdForUpdate(@Param("id") Long id);
 }
