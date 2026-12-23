@@ -84,7 +84,7 @@ public class AuthService {
     }
 
     /** One email = one account, regardless of case or stray spaces. */
-    static String normalizeEmail(String email) {
+    public static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
