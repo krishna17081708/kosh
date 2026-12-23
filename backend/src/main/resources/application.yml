@@ -8,6 +8,11 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
 
+  autoconfigure:
+    # Boot creates an in-memory "user" with a random password when it finds no user source.
+    # Kosh authenticates only with JWTs (and AuthService for login), so that user is dead weight.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
   datasource:
     # ${NAME} is resolved from environment variables or the imported .env file.
     # No defaults for credentials on purpose: a missing value must fail loudly at startup.

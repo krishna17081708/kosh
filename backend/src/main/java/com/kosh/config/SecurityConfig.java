@@ -1,15 +1,17 @@
 package com.kosh.config;
 
+import com.kosh.auth.JwtService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import java.time.Clock;
 
 /**
  * Replaces Spring Boot's default security (everything locked, form login, generated password)
@@ -20,7 +22,9 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService, Clock clock)
+            throws Exception {
+        JsonSecurityErrors errors = new JsonSecurityErrors(clock);
         http
                 // CSRF abuses cookies the browser sends automatically. We use a Bearer header,
                 // which the browser never attaches on its own, so CSRF protection is not needed.
@@ -37,9 +41,15 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                // Read the JWT before the authorization rules run. "Before UsernamePasswordAuthenticationFilter"
+                // is the conventional slot: early, after the context/header filters. (That filter itself is
+                // absent here because formLogin is disabled; the position still exists in Spring's ordering.)
+                .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
                 // Without form login/Basic, Spring answers an anonymous request with 403.
-                // PLAN §9 says "missing or invalid JWT → 401", so we say so explicitly.
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+                // PLAN §9 says "missing or invalid JWT → 401", so we say so explicitly, with a JSON body.
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(errors)   // 401: who are you?
+                        .accessDeniedHandler(errors));      // 403: I know you, and no.
 
         return http.build();
     }
