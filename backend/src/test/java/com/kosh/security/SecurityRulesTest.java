@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -30,6 +31,15 @@ class SecurityRulesTest {
     void adminEndpointWithoutTokenIs401() throws Exception {
         mockMvc.perform(get("/api/admin/users"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER") // pretend a USER is already authenticated; no JWT needed for this test
+    void adminEndpointAsNormalUserIs403() throws Exception {
+        // No admin controller exists yet: authorization runs in the filter chain, BEFORE Spring MVC
+        // looks for a controller, so the request is refused without ever reaching the 404 stage.
+        mockMvc.perform(get("/api/admin/users"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
