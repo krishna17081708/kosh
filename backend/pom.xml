@@ -44,6 +44,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- JWT encode/decode (Nimbus JOSE, wrapped by Spring Security). Version managed by Boot. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
         <!-- Versioned schema migrations; flyway-mysql adds MySQL support -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

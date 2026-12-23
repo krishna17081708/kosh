@@ -35,3 +35,7 @@ server:
 kosh:
   # Business time zone for daily limits and fraud rules (PLAN decision D11).
   zone: ${KOSH_ZONE:Asia/Kolkata}
+  jwt:
+    # Base64 of at least 32 random bytes (HS256 needs a 256-bit key). No default: missing = startup fails.
+    secret: ${JWT_SECRET}
+    expiry: 1h

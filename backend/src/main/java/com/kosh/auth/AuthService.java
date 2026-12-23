@@ -23,13 +23,18 @@ public class AuthService {
     private final UserRepository users;
     private final AccountRepository accounts;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
     private final Clock clock;
+    private final String dummyHash; // see login(): compared against when the email is unknown
 
-    public AuthService(UserRepository users, AccountRepository accounts, PasswordEncoder passwordEncoder, Clock clock) {
+    public AuthService(UserRepository users, AccountRepository accounts, PasswordEncoder passwordEncoder,
+                       JwtService jwtService, Clock clock) {
         this.users = users;
         this.accounts = accounts;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
         this.clock = clock;
+        this.dummyHash = passwordEncoder.encode("timing-equaliser-not-a-real-password");
     }
 
     /**
@@ -59,6 +64,23 @@ public class AuthService {
         }
         accounts.save(Account.walletFor(user.getId(), now));
         return user;
+    }
+
+    /**
+     * Same 401 and same message for "no such email" and "wrong password", so the response
+     * doesn't reveal which emails are registered. Read-only: no rows change.
+     */
+    @Transactional(readOnly = true)
+    public TokenResponse login(LoginRequest request) {
+        User user = users.findByEmail(request.email()).orElse(null);
+        // Unknown email: still run one BCrypt check, so the response takes ~as long as a real one.
+        // Otherwise "fast 401" = email unknown, "slow 401" = email exists (a timing leak).
+        String hash = user != null ? user.getPasswordHash() : dummyHash;
+        boolean passwordOk = passwordEncoder.matches(request.password(), hash);
+        if (user == null || !passwordOk) {
+            throw new ApiException("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+        return TokenResponse.bearer(jwtService.issue(user), jwtService.expiry().toSeconds());
     }
 
     /** One email = one account, regardless of case or stray spaces. */
