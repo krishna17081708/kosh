@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 
 @Entity
@@ -58,6 +59,22 @@ public class Account {
     public static Account system(AccountType type, Instant now) {
         if (type == AccountType.USER_WALLET) throw new IllegalArgumentException("Not a system account type");
         return new Account(null, type, now);
+    }
+
+    /**
+     * The ONLY way a balance changes. Must be called by LedgerService together with a LedgerEntry for the
+     * same delta, on a row locked with SELECT ... FOR UPDATE. Returns the new balance (stored as balance_after).
+     * Public only because LedgerService lives in another package; nothing else should call it.
+     */
+    public BigDecimal apply(BigDecimal delta) {
+        // setScale(2, UNNECESSARY) throws if rounding would be needed: money is rejected, never rounded (D16).
+        BigDecimal next = balance.add(delta).setScale(2, RoundingMode.UNNECESSARY);
+        if (type == AccountType.USER_WALLET && next.signum() < 0) {
+            // Last line of defence in Java; the CHECK constraint ck_accounts_wallet_non_negative is the one in MySQL.
+            throw new IllegalStateException("Wallet " + id + " cannot go negative");
+        }
+        this.balance = next;
+        return next;
     }
 
     public Long getId() { return id; }
