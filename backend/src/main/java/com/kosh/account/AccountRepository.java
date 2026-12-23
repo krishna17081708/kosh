@@ -20,6 +20,13 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByUserId(Long userId);
 
     /**
+     * Only the id, not the entity: money code must not load an Account before AccountLocker locks it,
+     * or the persistence context could hand back that unlocked (possibly stale) copy.
+     */
+    @Query("select a.id from Account a where a.userId = :userId")
+    Optional<Long> findWalletIdByUserId(@Param("userId") Long userId);
+
+    /**
      * SELECT ... FOR UPDATE: takes an exclusive row lock that is held until the surrounding transaction ends.
      * Another transaction locking the same row waits here. Only AccountLocker should call this.
      */

@@ -44,6 +44,10 @@ kosh:
     # Base64 of at least 32 random bytes (HS256 needs a 256-bit key). No default: missing = startup fails.
     secret: ${JWT_SECRET}
     expiry: 1h
+  topup:
+    # PLAN D17: simulated money stays realistic.
+    max-per-top-up: 50000.00
+    max-per-day: 100000.00
   admin:
     # Seeded on startup by AdminSeeder (PLAN §10). No defaults: a missing value fails startup.
     email: ${ADMIN_EMAIL}
