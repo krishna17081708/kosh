@@ -459,3 +459,4 @@ KOSH_ZONE=Asia/Kolkata
 | D20 | Frozen/system recipient → generic error; unknown email → specific | privacy vs usability; enumeration accepted |
 | D21 | Ledger health checks 4 invariants (§4) | an unchecked invariant is just a hope |
 | D22 | No AI/LLM features | simpler, no network calls; `Categorizer` interface keeps v2 open |
+| D23 | READ COMMITTED isolation for all connections (added 2026-12-23, milestone 3) | under MySQL's REPEATABLE READ, plain reads after a row lock can see a snapshot from before the wait, so "read history after locking" (limits, fraud context) is stale; found by a concurrency test |

@@ -19,6 +19,12 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      # MySQL's default, REPEATABLE READ, makes plain SELECTs read a snapshot taken at the transaction's FIRST
+      # read, which can be before we waited for a row lock. Then "read history after locking" (daily limits,
+      # fraud context) silently sees stale data. READ COMMITTED: every statement sees the latest commits.
+      # Found by TopUpConcurrencyTest (3 × ₹50,000 all passed a ₹1,00,000 daily limit).
+      transaction-isolation: TRANSACTION_READ_COMMITTED
 
   jpa:
     hibernate:
