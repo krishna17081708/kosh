@@ -1,0 +1,5 @@
+/* Minimal base until step 2 sets up the design tokens (DESIGN.md) and Tailwind. */
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}

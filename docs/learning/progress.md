@@ -230,3 +230,15 @@
   tests, #6 crash logs in .gitignore, #7 CORS before milestone 8.
 - Practice assigned: write the forged-token tests (#5) in `JwtServiceTest` (status: pending).
 - Checkpoint: pending (milestones 2–7).
+
+## 2026-12-25: Milestone 8 (frontend: auth, dashboard, send, add, history)
+- Diagnostic questions answered at the developer's request: JWT storage (memory / localStorage / httpOnly cookie;
+  Kosh uses sessionStorage: survives refresh, readable by XSS like localStorage, so the defence is no XSS + 1 h
+  tokens; cookie rejected because it needs CSRF protection and backend changes) and Idempotency-Key on the client
+  (same key on retry, new key for a new intent: after a final answer or a changed form).
+- Step 1 built: `frontend/` scaffolded with create-vite 9.4.2 (React 19, TypeScript 7, Vite 8, oxlint), demo content
+  removed, Vite dev proxy `/api` → `http://localhost:8081` (`KOSH_API_URL` overrides), `strictPort` 5173.
+  Verified: `npm run build` and `npm run lint` pass; in the browser, a fetch from localhost:5173 to `/api/auth/login`
+  reached Spring Boot (401 INVALID_CREDENTIALS JSON). The `Access-Control-Allow-Origin` header seen there comes from
+  Vite's dev server (localhost origins only); the backend sends none (checked with curl and a foreign Origin).
+  Security finding #7 (CORS) is therefore not needed in development.
