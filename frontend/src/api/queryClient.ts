@@ -30,5 +30,7 @@ export const queryKeys = {
   fraudStats: ['admin', 'fraud-stats'] as const,
   ledgerHealth: ['admin', 'ledger-health'] as const,
   reviewQueue: (page: number) => ['admin', 'review-queue', page] as const,
+  adminUsers: (page: number) => ['admin', 'users', page] as const,
+  statusChanges: (accountId: number) => ['admin', 'status-changes', accountId] as const,
   allAdmin: ['admin'] as const,
 }

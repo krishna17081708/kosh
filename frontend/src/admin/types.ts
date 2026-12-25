@@ -41,3 +41,29 @@ export interface HoldResolution {
   settlementReference: string
   resolvedAt: string
 }
+
+/** GET /api/admin/users rows. Never a password hash. wallet* fields are null for admins (D15). */
+export interface AdminUser {
+  id: number
+  fullName: string
+  email: string
+  role: 'USER' | 'ADMIN'
+  createdAt: string
+  walletId: number | null
+  balance: number | null
+  walletStatus: 'ACTIVE' | 'FROZEN' | null
+}
+
+export interface AccountStatusResponse {
+  accountId: number
+  userId: number
+  status: 'ACTIVE' | 'FROZEN'
+}
+
+/** One row of the freeze audit trail: who changed it and when (non-repudiation). */
+export interface StatusChange {
+  oldStatus: 'ACTIVE' | 'FROZEN'
+  newStatus: 'ACTIVE' | 'FROZEN'
+  changedBy: number // the admin's user id, taken from the verified token on the server
+  changedAt: string
+}

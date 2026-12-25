@@ -379,3 +379,19 @@
   through the UI → "Approved … Settlement KSH-f332…", queue empty; a second approve through the API → 409
   ALREADY_RESOLVED; Overview: Approved 1, SYSTEM_HOLD 0.00 = pending 0.00, all 4 checks passed. Not verified live:
   reject and RECEIVER_NOT_ACTIVE (no other hold / no frozen receiver yet; both unit-tested).
+- Step 2 check (two admins approve the same hold): answer given at the developer's request. Both POSTs reach
+  HoldReviewService.resolve; findByReferenceForUpdate takes the transfer row lock, so the first commits and the
+  second waits, then reads status != PENDING_REVIEW and gets 409 ALREADY_RESOLVED. Admin 1 sees "Approved…"; admin 2
+  sees "already resolved, so nothing changed" and a refreshed queue. The database row lock is the only lock needed:
+  any frontend "lock" would protect one browser tab, never two admins on two machines.
+- Step 3 built (Users): table of users newest first (name, email, joined, balance, wallet badge; admins show "Admin,
+  no wallet" and no actions), paged. "Manage" opens one account panel below (focus moves to its heading): status,
+  Freeze… / Unfreeze… behind an inline confirmation that names the consequence, and the status history ("Frozen by
+  admin #37 (you)"). Freeze/unfreeze need no Idempotency-Key: a repeated freeze is a no-op with no audit row, so
+  "no answer → trying again is safe". After success every admin query refetches (list, trail, overview).
+  Audit rows show the admin's id only (the endpoint returns changedBy, not an email): a gap to note, not fixed.
+  4 new tests (49 frontend total). Mechanism check: freezing on the first click (no confirmation) failed 3 tests;
+  restored. Verified live: froze a new test receiver through the UI (trail shows the admin), then in the review queue
+  "Yes, approve" on a ₹12,000 hold to that receiver → "can only be rejected" (RECEIVER_NOT_ACTIVE, D13, now verified
+  live); Reject → "Rejected: ₹12,000.00 returned to …", queue empty; Overview: Approved 1, Rejected 1, all 4 checks
+  passed. Test users step3-sender-*/step3-receiver-* now exist in the dev database; the receiver stays frozen.

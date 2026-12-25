@@ -1,6 +1,8 @@
 import { apiRequest } from '../api/client'
 import type { PageResponse } from '../api/types'
-import type { FraudStats, HoldResolution, LedgerHealthReport, QueueItem } from './types'
+import type {
+  AccountStatusResponse, AdminUser, FraudStats, HoldResolution, LedgerHealthReport, QueueItem, StatusChange,
+} from './types'
 
 export function getFraudStats(signal?: AbortSignal): Promise<FraudStats> {
   return apiRequest('/api/admin/fraud/stats', { signal })
@@ -21,4 +23,20 @@ export function getReviewQueue(page: number, signal?: AbortSignal): Promise<Page
  */
 export function resolveHold(reference: string, decision: 'approve' | 'reject'): Promise<HoldResolution> {
   return apiRequest(`/api/admin/fraud/${encodeURIComponent(reference)}/${decision}`, { method: 'POST' })
+}
+
+export function getUsers(page: number, signal?: AbortSignal): Promise<PageResponse<AdminUser>> {
+  return apiRequest(`/api/admin/users?page=${page}&size=20`, { signal })
+}
+
+/**
+ * Freeze and unfreeze are idempotent on the server: freezing a frozen wallet changes nothing and writes no audit row.
+ * So, like approve/reject, they need no Idempotency-Key, and retrying after "no answer" is safe.
+ */
+export function setFrozen(accountId: number, frozen: boolean): Promise<AccountStatusResponse> {
+  return apiRequest(`/api/admin/accounts/${accountId}/${frozen ? 'freeze' : 'unfreeze'}`, { method: 'POST' })
+}
+
+export function getStatusChanges(accountId: number, signal?: AbortSignal): Promise<StatusChange[]> {
+  return apiRequest(`/api/admin/accounts/${accountId}/status-changes`, { signal })
 }
