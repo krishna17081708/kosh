@@ -41,7 +41,7 @@ wait one more job interval.
 - Load or DoS behaviour (very large JSON bodies, slow requests).
 - No penetration testing; absence of further findings is not proof of safety.
 
-**Open items:** findings 1 and 3–7 open.
+**Open items:** findings 3–7 open.
 
 **Fixed:**
 - #2 (2026-12-25): migration `V3__create_account_status_changes.sql` (append-only table, `CHECK old_status <> new_status`,
@@ -51,3 +51,11 @@ wait one more job interval.
   `GET /api/admin/accounts/{id}/status-changes`, newest first. Test `FreezeTest.everyStatusChangeIsAuditedWithTheAdminWhoMadeIt`;
   verified by removing the audit write (test failed: expected 2 but was 0) and restoring it.
   Not tested: that a status change rolled back by a later failure leaves no audit row (same transaction, by design).
+- #1 (2026-12-25): `LoginRateLimiter` (in memory, fixed windows, `ConcurrentHashMap.compute` per key) counts FAILED
+  logins per (email + IP) and per IP; limits in `kosh.auth.login-limit` (5 / 20 per 15 min). Checked before BCrypt,
+  so a refused attempt costs no hashing; 429 `TOO_MANY_ATTEMPTS`; a success clears the (email + IP) count. Client IP
+  is `getRemoteAddr()`, never `X-Forwarded-For` (client-controlled). Test `LoginRateLimitTest` (lock after 5, owner on
+  another IP unaffected, window expiry, success resets, IP spraying stopped after 20); verified by disabling the check
+  (2 of 3 tests failed) and restoring it.
+  Known limits: counts reset on restart and are per instance; a distributed attack on one email (many IPs) is not
+  stopped; no `Retry-After` header.

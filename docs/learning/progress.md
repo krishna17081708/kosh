@@ -221,7 +221,12 @@
   disagree by a row; harmless for trend numbers; pay for a snapshot only when numbers are compared to decide something).
 - Fixed #2 (freeze audit, 90 tests passing), the developer's choice: audit row in the same transaction as the change, actor from the
   token, only real changes recorded. Concepts: non-repudiation, append-only audit tables, atomic audit.
-- Open: #1 login rate limit, #3 DB grants for append-only ledger, #4 token revocation (accepted), #5 forged-token
+- Freeze-audit check (deleting an admin with audit rows): answer given at the developer's request (the FK blocks
+  it; never SET NULL; disable users instead of deleting).
+- Fixed #1 (login rate limit, 93 tests passing), per (email + IP) and per IP, checked before BCrypt. Concepts: online vs offline brute
+  force, why per-IP-only and per-email-only each fail, lockout as a DoS, spoofable X-Forwarded-For, in-memory state
+  vs multiple instances.
+- Open: #3 DB grants for append-only ledger, #4 token revocation (accepted), #5 forged-token
   tests, #6 crash logs in .gitignore, #7 CORS before milestone 8.
 - Practice assigned: write the forged-token tests (#5) in `JwtServiceTest` (status: pending).
 - Checkpoint: pending (milestones 2–7).

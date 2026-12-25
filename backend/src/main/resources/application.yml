@@ -50,6 +50,12 @@ kosh:
     # Base64 of at least 32 random bytes (HS256 needs a 256-bit key). No default: missing = startup fails.
     secret: ${JWT_SECRET}
     expiry: 1h
+  auth:
+    # Security review #1: failed logins allowed per window before 429 TOO_MANY_ATTEMPTS.
+    login-limit:
+      per-email-and-ip: 5
+      per-ip: 20
+      window: 15m
   topup:
     # PLAN D17: simulated money stays realistic.
     max-per-top-up: 50000.00

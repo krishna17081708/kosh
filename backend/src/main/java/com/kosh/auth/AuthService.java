@@ -26,9 +26,11 @@ public class AuthService {
     private final JwtService jwtService;
     private final Clock clock;
     private final String dummyHash; // see login(): compared against when the email is unknown
+    private final LoginRateLimiter rateLimiter;
 
     public AuthService(UserRepository users, AccountRepository accounts, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, Clock clock) {
+                       JwtService jwtService, Clock clock, LoginRateLimiter rateLimiter) {
+        this.rateLimiter = rateLimiter;
         this.users = users;
         this.accounts = accounts;
         this.passwordEncoder = passwordEncoder;
@@ -71,15 +73,18 @@ public class AuthService {
      * doesn't reveal which emails are registered. Read-only: no rows change.
      */
     @Transactional(readOnly = true)
-    public TokenResponse login(LoginRequest request) {
+    public TokenResponse login(LoginRequest request, String clientIp) {
+        rateLimiter.checkAllowed(request.email(), clientIp);
         User user = users.findByEmail(request.email()).orElse(null);
         // Unknown email: still run one BCrypt check, so the response takes ~as long as a real one.
         // Otherwise "fast 401" = email unknown, "slow 401" = email exists (a timing leak).
         String hash = user != null ? user.getPasswordHash() : dummyHash;
         boolean passwordOk = passwordEncoder.matches(request.password(), hash);
         if (user == null || !passwordOk) {
+            rateLimiter.recordFailure(request.email(), clientIp);
             throw new ApiException("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
+        rateLimiter.recordSuccess(request.email(), clientIp);
         return TokenResponse.bearer(jwtService.issue(user), jwtService.expiry().toSeconds());
     }
 
