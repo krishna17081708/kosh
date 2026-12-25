@@ -8,6 +8,7 @@ import { formatRupees } from '../lib/money'
 import { TransactionList } from '../transactions/TransactionList'
 import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
+import { linkButtonClass } from '../ui/linkButton'
 import { CategoryBars } from './CategoryBars'
 import { InOutChart } from './InOutChart'
 
@@ -52,10 +53,10 @@ export function DashboardPage() {
           </div>
           {!frozen && (
             <div className="flex gap-3">
-              <Link to="/send" className={actionClass('primary')}>
+              <Link to="/send" className={linkButtonClass('primary')}>
                 Send money
               </Link>
-              <Link to="/add-money" className={actionClass('secondary')}>
+              <Link to="/add-money" className={linkButtonClass('secondary')}>
                 Add money
               </Link>
             </div>
@@ -144,11 +145,4 @@ function Loadable<T>({
     )
   }
   return children(query.data)
-}
-
-function actionClass(variant: 'primary' | 'secondary'): string {
-  const base = 'inline-flex items-center rounded-control px-4 py-2 text-sm font-medium transition-colors duration-150'
-  return variant === 'primary'
-    ? `${base} bg-accent text-white hover:bg-accent-hover`
-    : `${base} border border-control bg-surface text-ink hover:bg-neutral-tint`
 }

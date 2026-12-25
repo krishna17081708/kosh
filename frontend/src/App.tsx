@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router'
 import { RequireRole, RequireSignedOut } from './auth/guards'
 import { DashboardPage } from './dashboard/DashboardPage'
 import { AppShell } from './layout/AppShell'
+import { AddMoneyPage } from './money/AddMoneyPage'
+import { SendMoneyPage } from './money/SendMoneyPage'
 import { AdminPlaceholder } from './pages/AdminPlaceholder'
 import { LoginPage } from './pages/LoginPage'
 import { Placeholder } from './pages/Placeholder'
@@ -16,8 +18,8 @@ export default function App() {
 
       <Route element={<RequireRole role="USER"><AppShell /></RequireRole>}>
         <Route index element={<DashboardPage />} />
-        <Route path="send" element={<Placeholder title="Send money" arrives="step 6" />} />
-        <Route path="add-money" element={<Placeholder title="Add money" arrives="step 6" />} />
+        <Route path="send" element={<SendMoneyPage />} />
+        <Route path="add-money" element={<AddMoneyPage />} />
         <Route path="history" element={<Placeholder title="History" arrives="step 7" />} />
       </Route>
 

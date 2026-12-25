@@ -299,3 +299,21 @@
   bill" → Bills): balance ₹48,499.50, totals, tooltip on hover, ranked categories, signed rows. First render showed
   colliding axis labels (₹0 and ₹1.5K); fixed by placing each label on its gridline and dropping one within 12% of zero.
   Not verified in the browser: an on-hold row and the frozen-wallet notice (covered in step 6 and by the backend tests).
+- Step 5 check (two requests can disagree): answer given at the developer's request (a transfer committing between
+  the summary and the history request shows in one and not the other; REPEATABLE READ only spans one DB transaction,
+  i.e. one request; fixes are one combined endpoint (cost: a bigger, coupled response) or accepting it and refetching
+  after every money action, which Kosh does).
+- Step 6 built (Add money, Send money): `useMoneyIntent` (an intent = one key + the exact body; `retry()` resends
+  both unchanged; a 4xx or success ends the intent; a ref blocks a second request before React re-renders),
+  `messages.ts` (backend codes → plain words on the right field), `OutcomeParts` (result panel takes focus; unknown
+  outcome locks the form so only "Try again" with the same key is possible), Send money with three outcomes
+  (Completed / On hold with what happens next / Blocked with reference and no fraud details, D18), Add money
+  showing the server's new balance. All money queries refetched after every action.
+  8 new tests (29 frontend total). Mechanism checks: a retry with a new key failed the same-key test; removing the
+  double-submit guards did NOT fail the double-click test (the disabled button already stopped it), so a hook test
+  now submits twice in one tick, and that one fails without the ref guard; both restored.
+  Verified in the browser against the real backend: ₹12,000 to a new recipient from a new account → On hold
+  (score 45, focus on the result heading); ₹25,000 to another new recipient → Blocked with reference, balance
+  unchanged; ₹60,000 top-up → field error (server text printed "₹50000.0", so the client now uses its own message);
+  ₹500 top-up → new balance ₹36,999.50; dashboard: on hold ₹12,000.00, money out ₹1,500.50 (holds aren't spending).
+  Not verified live: the unknown-outcome path (needs the backend to drop a response; unit-tested) and ACCOUNT_FROZEN.
