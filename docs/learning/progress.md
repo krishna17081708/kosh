@@ -242,3 +242,16 @@
   reached Spring Boot (401 INVALID_CREDENTIALS JSON). The `Access-Control-Allow-Origin` header seen there comes from
   Vite's dev server (localhost origins only); the backend sends none (checked with curl and a foreign Origin).
   Security finding #7 (CORS) is therefore not needed in development.
+- Step 1 check (frontend and API on different domains): answer given at the developer's request (CORS config allowing
+  the exact origin, methods and headers; preflight OPTIONS for JSON/Authorization requests; still no CSRF because the
+  token is a header our code adds, not a cookie the browser attaches).
+- Step 2 built with the `impeccable` skill (engine disabled; Launcher-unavailable path, no scripts run):
+  `PRODUCT.md` from an init interview (primary users = reviewers of the project; calm, plain voice; WCAG 2.2 AA);
+  look chosen by the developer: "The usual" fintech standard, quality bar Wise (recorded as a brand commitment);
+  direction contract in `.impeccable/surfaces/user-app.md` (written by hand, `seed: none (pinned)`).
+  Tailwind 4.3.5 via `@tailwindcss/vite`; tokens in `frontend/src/index.css` `@theme`: canvas/surface, two text levels,
+  one indigo accent, a 4-status vocabulary (word + colour), card radius 12 px, control radius 8 px, one card shadow,
+  global focus ring, themed selection and caret. Contrast computed for every pair; two failures fixed before shipping
+  (lightest grey text 4.43:1 on canvas → token removed; input border 2.54:1 → #858b96, 3.4:1).
+  Verified in the browser: computed colours, radii, shadow, tabular figures, keyboard focus ring.
+  DESIGN.md is written at the end of the milestone from the built screens (impeccable documents the built world).
