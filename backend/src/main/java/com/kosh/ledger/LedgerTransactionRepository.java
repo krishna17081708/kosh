@@ -1,6 +1,8 @@
 package com.kosh.ledger;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,6 +15,15 @@ import java.util.Optional;
 public interface LedgerTransactionRepository extends JpaRepository<LedgerTransaction, Long> {
 
     Optional<LedgerTransaction> findByReference(String reference);
+
+    /**
+     * SELECT ... FOR UPDATE on the transaction row (D3). Two admins (or an admin and the expiry job) resolving the
+     * same hold queue here; the second sees the first's committed status and gets 409. A locking read always reads
+     * the latest committed row, whatever the isolation level.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from LedgerTransaction t where t.reference = :reference")
+    Optional<LedgerTransaction> findByReferenceForUpdate(@Param("reference") String reference);
 
     /** Idempotency lookup (D4). Backed by UNIQUE (initiator_user_id, idempotency_key). */
     Optional<LedgerTransaction> findByInitiatorUserIdAndIdempotencyKey(Long initiatorUserId, String idempotencyKey);

@@ -129,4 +129,16 @@
   Tests: noon Kolkata test clock (ODD_HOURS would otherwise make night runs flaky); TransferTest runs with fraud
   thresholds out of reach (cost: a second Spring context); FraudFlowTest covers ALLOW/REVIEW/BLOCK, replays and
   the counting table. Verified: counting test fails when the average counts every attempt. 68 tests passing.
+- Step 2 check (why debit the sender at hold time): answer given at the developer's request.
+- Step 3 built: `HoldReviewService.resolve` (lock the original transaction row FOR UPDATE → status must be
+  PENDING_REVIEW else 409 ALREADY_RESOLVED → lock the one wallet then SYSTEM_HOLD (D1) → approve needs an ACTIVE
+  receiver else 422 RECEIVER_NOT_ACTIVE (D13) → post HOLD_RELEASE or HOLD_REFUND as a NEW transaction linked by
+  related_transaction_id → original forward to COMPLETED/REJECTED, assessment records outcome + reviewer);
+  `AdminFraudController` POST /api/admin/fraud/{reference}/approve|reject (reviewer id from the token; no
+  Idempotency-Key because a retried resolve gets 409). EXPIRED outcome is supported for the milestone 6 job.
+  Tests: HoldReviewTest (approve, reject, 409 on second resolve, 403 for USER, 404, 409 for a never-held transfer);
+  HoldConcurrencyTest (two parallel approves → one wins, one 409; approve vs reject race → money exists once).
+  Verified: without the row lock both parallel approves succeed (double release). 73 tests passing.
+- Not tested yet: approve refused for a frozen receiver, reject allowed for a frozen sender (need the
+  milestone 6 freeze feature); hold expiry (milestone 6).
 - Checkpoint: pending.
