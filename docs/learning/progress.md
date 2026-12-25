@@ -226,7 +226,7 @@
 - Fixed #1 (login rate limit, 93 tests passing), per (email + IP) and per IP, checked before BCrypt. Concepts: online vs offline brute
   force, why per-IP-only and per-email-only each fail, lockout as a DoS, spoofable X-Forwarded-For, in-memory state
   vs multiple instances.
-- Open: #3 DB grants for append-only ledger, #4 token revocation (accepted), #5 forged-token
+- Deferred by the developer (2026-12-25): #3 DB grants, #5 forged-token tests, #6 crash logs, #7 CORS. Was open: #3 DB grants for append-only ledger, #4 token revocation (accepted), #5 forged-token
   tests, #6 crash logs in .gitignore, #7 CORS before milestone 8.
 - Practice assigned: write the forged-token tests (#5) in `JwtServiceTest` (status: pending).
 - Checkpoint: pending (milestones 2–7).

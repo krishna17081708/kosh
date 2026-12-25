@@ -41,7 +41,9 @@ wait one more job interval.
 - Load or DoS behaviour (very large JSON bodies, slow requests).
 - No penetration testing; absence of further findings is not proof of safety.
 
-**Open items:** findings 3–7 open.
+**Open items:** findings 3, 5, 6 and 7 deferred by the developer (2026-12-25); #4 accepted.
+Revisit: #7 (CORS) when milestone 8 starts, unless the frontend uses the Vite dev proxy (same origin, no CORS);
+#5 is also the developer's practice task; #6 before any `git add .`; #3 with the Docker Compose setup (milestone 10).
 
 **Fixed:**
 - #2 (2026-12-25): migration `V3__create_account_status_changes.sql` (append-only table, `CHECK old_status <> new_status`,
