@@ -57,3 +57,23 @@
 - Open gaps to revisit: state the COST of each decision (still the main gap); revocation options and their cost;
   money in JSON as number vs string (decide in milestone 3).
 - Checkpoint: pending (questions asked 2026-12-23).
+
+## 2026-12-23: Milestone 3 (ledger service, lock order, top-up)
+- Built: `Account.apply` (only way a balance changes; wallet ≥ 0; reject, never round); `AccountLocker`
+  (SELECT … FOR UPDATE one row at a time, wallets ascending then FUNDING then HOLD; `Propagation.MANDATORY`);
+  `LedgerService.post` (legs sum to zero, accounts must be locked, validate before writing); `POST /api/wallet/topup`
+  (lock → check frozen + today's Kolkata-day total → post; ₹50,000 / ₹1,00,000 configurable; USER-only);
+  concurrency + atomicity tests; READ COMMITTED isolation (new decision D23). 42 tests passing.
+- Concepts covered: lost update; validation vs locking (each thread has its own copy); deadlock and global lock order;
+  pessimistic vs optimistic locking and hot rows; double entry (FUNDING negative = money ever created);
+  `balance_after` trade-off; dirty checking; check-then-act after the lock; index range scans and write cost;
+  MySQL REPEATABLE READ snapshots vs locking reads; testing the test (tests fail without the lock).
+- Real bugs found: tests collided with a manually registered user (shared dev DB → unique test emails);
+  3 × ₹50,000 concurrent top-ups all passed a ₹1,00,000 daily limit (stale snapshot under REPEATABLE READ → D23).
+- Diagnostic answers: solid: locking serialises the two top-ups; double-entry legs (typo +10,000).
+  missing: final balance without a lock (1500, ₹500 lost); cost of locking (third time); why FUNDING is negative
+  (answer given).
+- Open gaps to revisit: the COST of each decision (still the main gap); idempotency for top-up (milestone 4);
+  money as JSON number vs string (before milestone 8).
+- Checkpoint: DEFERRED by the developer (milestone 2 and 3 checkpoints both pending, 2026-12-25). Must be done
+  before milestone 4 is marked complete.
