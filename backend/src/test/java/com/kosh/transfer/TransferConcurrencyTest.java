@@ -8,6 +8,8 @@ import com.kosh.account.AccountRepository;
 import com.kosh.account.SystemAccounts;
 import com.kosh.auth.AuthService;
 import com.kosh.auth.RegisterRequest;
+import com.kosh.common.ApiException;
+import com.kosh.ledger.LedgerEntryRepository;
 import com.kosh.ledger.LedgerService;
 import com.kosh.ledger.LedgerTransaction;
 import com.kosh.ledger.Leg;
@@ -26,6 +28,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,6 +46,7 @@ class TransferConcurrencyTest {
     @Autowired private SystemAccounts system;
     @Autowired private LedgerService ledger;
     @Autowired private TransactionTemplate tx;
+    @Autowired private LedgerEntryRepository entries;
 
     private User newUser(String name) {
         return authService.register(new RegisterRequest(name, TestData.uniqueEmail(name.toLowerCase()), "correct-horse-42"));
@@ -88,5 +92,56 @@ class TransferConcurrencyTest {
 
         assertTrue(TransferFacade.isDeadlock(deadlock));
         assertFalse(TransferFacade.isDeadlock(lockTimeout), "a lock wait timeout must not be retried");
+    }
+
+    /** Balance = sum of its entries (invariant 2), and all entries in the database sum to zero (invariant 1). */
+    private void assertLedgerConsistent(User... users) {
+        for (User u : users) {
+            Long walletId = accounts.findWalletIdByUserId(u.getId()).orElseThrow();
+            assertEquals(0, entries.sumByAccount(walletId).compareTo(balance(u)), "balance drifted from entries");
+        }
+        assertEquals(0, entries.sumAll().signum(), "all ledger entries must sum to zero");
+    }
+
+    @Test
+    void fiftyParallelTransfersFromOneWalletNeverOverdraw() throws Exception {
+        User asha = newUser("Asha");
+        User ravi = newUser("Ravi");
+        fund(asha, "1000.00");
+
+        // 50 × ₹30 = ₹1,500 requested from ₹1,000: exactly 33 fit (₹990), 17 must be refused.
+        List<Object> results = ConcurrentRun.together(50, () -> facade.transfer(asha.getId(), UUID.randomUUID().toString(),
+                new TransferRequest(ravi.getEmail(), new BigDecimal("30.00"), null)));
+
+        long ok = results.stream().filter(r -> r instanceof TransferResponse).count();
+        long insufficient = results.stream()
+                .filter(r -> r instanceof ApiException e && e.getCode().equals("INSUFFICIENT_BALANCE")).count();
+        assertEquals(33, ok, "results: " + results);
+        assertEquals(17, insufficient, "every failure must be a clean INSUFFICIENT_BALANCE: " + results);
+        assertEquals(0, balance(asha).compareTo(new BigDecimal("10.00")));
+        assertEquals(0, balance(ravi).compareTo(new BigDecimal("990.00")));
+        assertLedgerConsistent(asha, ravi);
+    }
+
+    @Test
+    void opposingTransfersInParallelDoNotFail() throws Exception {
+        User asha = newUser("Asha");
+        User ravi = newUser("Ravi");
+        fund(asha, "1000.00");
+        fund(ravi, "1000.00");
+        AtomicInteger turn = new AtomicInteger();
+
+        // 20 requests at once: half Asha→Ravi, half Ravi→Asha. Without the global lock order (D1), these lock the
+        // same two rows in opposite orders: the textbook deadlock.
+        List<Object> results = ConcurrentRun.together(20, () -> turn.getAndIncrement() % 2 == 0
+                ? facade.transfer(asha.getId(), UUID.randomUUID().toString(),
+                        new TransferRequest(ravi.getEmail(), new BigDecimal("10.00"), null))
+                : facade.transfer(ravi.getId(), UUID.randomUUID().toString(),
+                        new TransferRequest(asha.getEmail(), new BigDecimal("10.00"), null)));
+
+        assertTrue(results.stream().allMatch(r -> r instanceof TransferResponse), "results: " + results);
+        assertEquals(0, balance(asha).compareTo(new BigDecimal("1000.00")));
+        assertEquals(0, balance(ravi).compareTo(new BigDecimal("1000.00")));
+        assertLedgerConsistent(asha, ravi);
     }
 }
