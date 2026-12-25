@@ -1,5 +1,7 @@
 package com.kosh.config;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Proves the URL rules in SecurityConfig before any controller exists.
  * MockMvc sends requests through the real filter chain without starting Tomcat.
  */
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityRulesTest {

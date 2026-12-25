@@ -1,5 +1,7 @@
 package com.kosh.wallet;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import com.kosh.TestData;
 import com.kosh.account.Account;
 import com.kosh.account.AccountLocker;
@@ -39,9 +41,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * NOT @Transactional on purpose: each top-up must commit in its own transaction on its own thread, exactly
  * like real concurrent requests. (A test transaction would put everything on one connection and prove nothing.)
- * Consequence: the data stays in the local dev database. It is consistent (entries balance), just leftover.
- * Milestone 4 moves tests to a throwaway Testcontainers database.
+ * The data is committed to the throwaway Testcontainers MySQL, which is discarded after the test run.
  */
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class TopUpConcurrencyTest {
 

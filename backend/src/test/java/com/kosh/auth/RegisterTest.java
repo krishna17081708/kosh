@@ -1,5 +1,7 @@
 package com.kosh.auth;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import com.kosh.account.Account;
 import com.kosh.account.AccountRepository;
 import com.kosh.account.AccountType;
@@ -29,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Full HTTP → controller → service → MySQL path. @Transactional rolls back after each test;
  * MockMvc runs on the test's thread, so the service joins the test transaction and nothing is kept.
  */
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

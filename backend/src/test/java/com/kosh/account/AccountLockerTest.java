@@ -1,5 +1,7 @@
 package com.kosh.account;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,6 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class AccountLockerTest {
 

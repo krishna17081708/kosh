@@ -1,5 +1,7 @@
 package com.kosh.ledger;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import com.kosh.TestData;
 import com.kosh.account.Account;
 import com.kosh.account.AccountLocker;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Transactional
 class LedgerServiceTest {

@@ -1,5 +1,6 @@
 package com.kosh;
 
+import org.springframework.context.annotation.Import;
 import com.kosh.account.Account;
 import com.kosh.account.AccountType;
 import com.kosh.account.SystemAccounts;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Proves the mappings work for real INSERT/SELECT, not just schema validation.
  * {@code @Transactional} on a test rolls everything back afterwards, so no rows are left behind.
  */
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Transactional
 class EntityMappingTest {

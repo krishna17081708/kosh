@@ -1,5 +1,7 @@
 package com.kosh.config;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import com.kosh.account.AccountRepository;
 import com.kosh.auth.AuthService;
 import com.kosh.auth.RegisterRequest;
@@ -21,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Transactional
 class AdminSeederTest {

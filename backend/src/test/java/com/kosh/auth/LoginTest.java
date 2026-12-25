@@ -1,5 +1,7 @@
 package com.kosh.auth;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import com.jayway.jsonpath.JsonPath;
 import com.kosh.user.User;
 import com.kosh.TestData;
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

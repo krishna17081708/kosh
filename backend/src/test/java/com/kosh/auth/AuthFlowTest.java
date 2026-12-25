@@ -1,5 +1,7 @@
 package com.kosh.auth;
 
+import com.kosh.TestcontainersConfig;
+import org.springframework.context.annotation.Import;
 import com.kosh.user.Role;
 import com.kosh.user.User;
 import com.kosh.user.UserRepository;
@@ -18,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Real tokens through the real filter chain: the milestone 2 "done when" criteria. */
+@Import(TestcontainersConfig.class) // throwaway MySQL in Docker
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
