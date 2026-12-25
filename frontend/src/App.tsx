@@ -1,44 +1,27 @@
-// Placeholder until step 4 adds routing and pages. It renders the design tokens so they can be checked in the
-// browser: surfaces, text levels, the accent, and the four statuses (word + colour, never colour alone).
-const statuses = [
-  { label: 'Completed', className: 'bg-success-tint text-success' },
-  { label: 'On hold', className: 'bg-hold-tint text-hold' },
-  { label: 'Blocked', className: 'bg-danger-tint text-danger' },
-  { label: 'Rejected', className: 'bg-neutral-tint text-neutral' },
-]
+import { Navigate, Route, Routes } from 'react-router'
+import { RequireRole, RequireSignedOut } from './auth/guards'
+import { AppShell } from './layout/AppShell'
+import { AdminPlaceholder } from './pages/AdminPlaceholder'
+import { LoginPage } from './pages/LoginPage'
+import { Placeholder } from './pages/Placeholder'
+import { RegisterPage } from './pages/RegisterPage'
 
-function App() {
+/** Every route in one place: who may see it is decided by the guard wrapped around it. */
+export default function App() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-2xl font-semibold">Kosh</h1>
-      <p className="mt-1 text-muted">Design tokens. Pages arrive in the next steps.</p>
+    <Routes>
+      <Route path="/login" element={<RequireSignedOut><LoginPage /></RequireSignedOut>} />
+      <Route path="/register" element={<RequireSignedOut><RegisterPage /></RequireSignedOut>} />
 
-      <section className="mt-8 rounded-card bg-surface p-6 shadow-card">
-        <p className="text-sm text-muted">Balance</p>
-        <p className="mt-1 text-3xl font-semibold tabular-nums">₹37,700.00</p>
-        <div className="mt-6 flex flex-wrap gap-2">
-          {statuses.map((s) => (
-            <span key={s.label} className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${s.className}`}>
-              {s.label}
-            </span>
-          ))}
-        </div>
-        <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            className="rounded-control bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
-          >
-            Send money
-          </button>
-          <input
-            aria-label="Sample input"
-            placeholder="Amount"
-            className="rounded-control border border-control px-3 py-2 text-sm placeholder:text-muted"
-          />
-        </div>
-      </section>
-    </main>
+      <Route element={<RequireRole role="USER"><AppShell /></RequireRole>}>
+        <Route index element={<Placeholder title="Dashboard" arrives="step 5" />} />
+        <Route path="send" element={<Placeholder title="Send money" arrives="step 6" />} />
+        <Route path="add-money" element={<Placeholder title="Add money" arrives="step 6" />} />
+        <Route path="history" element={<Placeholder title="History" arrives="step 7" />} />
+      </Route>
+
+      <Route path="/admin/*" element={<RequireRole role="ADMIN"><AdminPlaceholder /></RequireRole>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
-
-export default App

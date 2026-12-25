@@ -268,3 +268,18 @@
   amount parsing, rupee formatting). Build type-check caught a test reading fields of an `unknown` catch value (fixed).
   Verified live through the Vite proxy with the real modules: register, login, me, top-up replayed with the same key
   (same reference, balance 50,000 not 100,000), dashboard, history, invalid token → 401 and token cleared.
+- Step 3 check (status 0 vs 500 on send money): answer given at the developer's request (0 = outcome unknown, the
+  request may have committed; tell the user it may have gone through and offer "Try again" that reuses the SAME key,
+  so a replay returns the original result instead of paying twice).
+- Step 4 built (routing and sign-in): React Router 8.5.5, `AuthProvider` (token = source of truth, profile and role
+  from GET /api/me, never decoded from the JWT; sign-out anywhere clears the query cache), `RequireRole` /
+  `RequireSignedOut` guards (UI only, the backend still checks every request), `AppShell` (skip link, NavLink
+  `aria-current`, nav on its own row below 768 px), Login (codes → calm messages; returns to the page first asked
+  for), Register (client checks mirror RegisterRequest incl. 72 BCrypt bytes; focus moves to the first invalid field;
+  EMAIL_TAKEN as a field error; signs in after registering), placeholders for steps 5-7 and the admin area (M9).
+  Testing Library: 5 component tests (16 frontend tests total). Mechanism check: making sign-in ignore the remembered
+  page failed the "returns to the page first asked for" test; restored.
+  Verified in the browser against the real backend: /history signed out → /login; empty register → 3 invalid fields,
+  focus on Full name; register → dashboard with token; sign out → /login, token gone; duplicate email → field error,
+  focus on Email; wrong password → alert; sign in → dashboard; reload keeps the session; /login while signed in → /.
+  Not verified: the admin redirect in the browser (needs the seeded admin's password, which stays in .env).

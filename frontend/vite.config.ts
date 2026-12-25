@@ -11,6 +11,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   test: {
     environment: 'jsdom', // a browser-like global scope (sessionStorage, DOMException) for unit tests
+    setupFiles: ['./src/test/setup.ts'],
   },
   server: {
     port: 5173,
