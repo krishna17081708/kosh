@@ -3,15 +3,19 @@ package com.kosh.admin;
 import com.kosh.account.AccountAdminService;
 import com.kosh.account.AccountAdminService.AccountStatusResponse;
 import com.kosh.admin.AdminUserService.AdminUserView;
+import com.kosh.auth.AuthenticatedUser;
 import com.kosh.common.PageResponse;
 import com.kosh.ledger.LedgerHealthService;
 import com.kosh.ledger.LedgerHealthService.LedgerHealthReport;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /** ADMIN-only via the /api/admin/** rule in SecurityConfig. */
 @RestController
@@ -41,13 +45,19 @@ public class AdminAccountController {
         return adminUsers.list(page, size);
     }
 
+    /** The acting admin comes from the verified token, never from the request: the audit trail can't be forged. */
     @PostMapping("/accounts/{id}/freeze")
-    public AccountStatusResponse freeze(@PathVariable Long id) {
-        return accountAdmin.setFrozen(id, true);
+    public AccountStatusResponse freeze(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable Long id) {
+        return accountAdmin.setFrozen(id, true, admin.id());
     }
 
     @PostMapping("/accounts/{id}/unfreeze")
-    public AccountStatusResponse unfreeze(@PathVariable Long id) {
-        return accountAdmin.setFrozen(id, false);
+    public AccountStatusResponse unfreeze(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable Long id) {
+        return accountAdmin.setFrozen(id, false, admin.id());
+    }
+
+    @GetMapping("/accounts/{id}/status-changes")
+    public List<AccountAdminService.StatusChangeView> statusChanges(@PathVariable Long id) {
+        return accountAdmin.history(id);
     }
 }

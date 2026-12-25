@@ -41,4 +41,13 @@ wait one more job interval.
 - Load or DoS behaviour (very large JSON bodies, slow requests).
 - No penetration testing; absence of further findings is not proof of safety.
 
-**Open items:** findings 1–7 all open; the developer decides which to fix and may attempt the fixes first.
+**Open items:** findings 1 and 3–7 open.
+
+**Fixed:**
+- #2 (2026-12-25): migration `V3__create_account_status_changes.sql` (append-only table, `CHECK old_status <> new_status`,
+  FK to the admin user), `AccountStatusChange` entity (all columns `updatable = false`, no setters), written by
+  `AccountAdminService.setFrozen(id, frozen, adminId)` in the same transaction as the status change; the admin id comes
+  from the verified JWT. Only real changes are recorded (a repeated freeze adds no row). Read via
+  `GET /api/admin/accounts/{id}/status-changes`, newest first. Test `FreezeTest.everyStatusChangeIsAuditedWithTheAdminWhoMadeIt`;
+  verified by removing the audit write (test failed: expected 2 but was 0) and restoring it.
+  Not tested: that a status change rolled back by a later failure leaves no audit row (same transaction, by design).

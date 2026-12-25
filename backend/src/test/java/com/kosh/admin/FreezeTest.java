@@ -147,6 +147,39 @@ class FreezeTest {
         assertEquals(0, balance(asha).compareTo(new BigDecimal("50000.00")));
     }
 
+    /** Security review finding #2: every real status change records which admin did it and when. */
+    @Test
+    void everyStatusChangeIsAuditedWithTheAdminWhoMadeIt() throws Exception {
+        User first = newAdmin();
+        User second = newAdmin();
+        User asha = newUser("Asha");
+        String history = "/api/admin/accounts/" + wallet(asha) + "/status-changes";
+
+        admin(first, "/accounts/" + wallet(asha) + "/freeze").andExpect(status().isOk());
+        admin(first, "/accounts/" + wallet(asha) + "/freeze").andExpect(status().isOk()); // no change → no row
+        admin(second, "/accounts/" + wallet(asha) + "/unfreeze").andExpect(status().isOk());
+        admin(first, "/accounts/" + system.fundingAccountId() + "/freeze")             // refused → no row
+                .andExpect(status().isUnprocessableContent());
+
+        String json = mockMvc.perform(get(history).header("Authorization", "Bearer " + jwtService.issue(first)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<Object> rows = JsonPath.read(json, "$");
+        assertEquals(2, rows.size());
+        // Newest first: the unfreeze by the second admin, then the freeze by the first.
+        assertEquals("FROZEN", JsonPath.read(json, "$[0].oldStatus"));
+        assertEquals("ACTIVE", JsonPath.read(json, "$[0].newStatus"));
+        assertEquals(second.getId(), ((Number) JsonPath.read(json, "$[0].changedBy")).longValue());
+        assertEquals("ACTIVE", JsonPath.read(json, "$[1].oldStatus"));
+        assertEquals("FROZEN", JsonPath.read(json, "$[1].newStatus"));
+        assertEquals(first.getId(), ((Number) JsonPath.read(json, "$[1].changedBy")).longValue());
+
+        // The trail is admin-only, like every /api/admin/** route.
+        mockMvc.perform(get(history).header("Authorization", "Bearer " + jwtService.issue(asha)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/accounts/999999999/status-changes")
+                .header("Authorization", "Bearer " + jwtService.issue(first))).andExpect(status().isNotFound());
+    }
+
     @Test
     void onlyAdminsFreezeAndOnlyUserWallets() throws Exception {
         User asha = newUser("Asha");

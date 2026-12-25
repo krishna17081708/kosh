@@ -214,3 +214,14 @@
 - Known gap: no audit record of WHO froze an account (only fraud reviews record the reviewer). Candidate for the
   milestone 7 security review.
 - Checkpoint: pending.
+
+## 2026-12-25: Milestone 7 (security review of milestones 2–6)
+- Review recorded in `docs/learning/security-reviews.md`: 0 critical, 0 high, 2 medium, 5 low.
+- Stats check (do three reads under READ COMMITTED matter?): answer given at the developer's request (they can
+  disagree by a row; harmless for trend numbers; pay for a snapshot only when numbers are compared to decide something).
+- Fixed #2 (freeze audit, 90 tests passing), the developer's choice: audit row in the same transaction as the change, actor from the
+  token, only real changes recorded. Concepts: non-repudiation, append-only audit tables, atomic audit.
+- Open: #1 login rate limit, #3 DB grants for append-only ledger, #4 token revocation (accepted), #5 forged-token
+  tests, #6 crash logs in .gitignore, #7 CORS before milestone 8.
+- Practice assigned: write the forged-token tests (#5) in `JwtServiceTest` (status: pending).
+- Checkpoint: pending (milestones 2–7).
