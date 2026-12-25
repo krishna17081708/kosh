@@ -255,3 +255,16 @@
   (lightest grey text 4.43:1 on canvas → token removed; input border 2.54:1 → #858b96, 3.4:1).
   Verified in the browser: computed colours, radii, shadow, tabular figures, keyboard focus ring.
   DESIGN.md is written at the end of the milestone from the built screens (impeccable documents the built world).
+- Step 2 check (amber text on white): answer given at the developer's request (~2.1:1, fails; yellow/amber are bright
+  because luminance is dominated by green; keep warmth with dark amber on a tint, or a ≥3:1 amber marker beside ink).
+- Step 3 built (API layer): `api/types.ts` (TS mirrors of the DTOs), `api/errors.ts` (`ApiError` with status + backend
+  code; status 0 = no HTTP answer), `auth/tokenStore.ts` (sessionStorage with an in-memory fallback, subscribe for
+  sign-out), `api/client.ts` (the only `fetch`: token + Idempotency-Key headers, JSON, 401 with a token → sign out
+  everywhere), `api/endpoints.ts` (transfer outcomes as a discriminated union; BLOCKED 422 returned, not thrown),
+  `lib/money.ts` (amounts sent as the typed string, validated in whole paise; display via Intl en-IN, lakh grouping),
+  `api/idempotency.ts`, TanStack Query (`queryClient`: GETs retry 5xx/network twice, never 4xx; mutations never
+  auto-retry). Checked live first: Spring accepts `"amount":"10.10"` and returns amounts as JSON numbers.
+  Vitest + jsdom: 11 tests (headers, error mapping, 401 sign-out vs failed login, network error, transfer outcomes,
+  amount parsing, rupee formatting). Build type-check caught a test reading fields of an `unknown` catch value (fixed).
+  Verified live through the Vite proxy with the real modules: register, login, me, top-up replayed with the same key
+  (same reference, balance 50,000 not 100,000), dashboard, history, invalid token → 401 and token cleared.
