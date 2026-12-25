@@ -70,9 +70,10 @@ class AuthFlowTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
-        // No admin controller exists yet: 404 proves the ADMIN token got PAST security.
+        // The same URL with an ADMIN token gets through security to the controller (milestone 6 built it;
+        // before that, a 404 here was the proof).
         mockMvc.perform(get("/api/admin/users").header("Authorization", bearer(jwtService.issue(admin))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
 
         // Admins have no wallet (D15).
         mockMvc.perform(get("/api/me").header("Authorization", bearer(jwtService.issue(admin))))

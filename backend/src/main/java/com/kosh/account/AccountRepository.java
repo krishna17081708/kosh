@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +19,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     List<Account> findByType(AccountType type);
 
     Optional<Account> findByUserId(Long userId);
+
+    /** Wallets of a page of users, in one query instead of one per user (the "N+1 queries" problem). */
+    List<Account> findByUserIdIn(Collection<Long> userIds);
 
     /**
      * Only the id, not the entity: money code must not load an Account before AccountLocker locks it,

@@ -146,3 +146,20 @@
 - Not tested yet: approve refused for a frozen receiver, reject allowed for a frozen sender (need the
   milestone 6 freeze feature); hold expiry (milestone 6).
 - Checkpoint: pending.
+- Milestone 5 checkpoint: still pending (developer started milestone 6 first, 2026-12-25). Briefing for an outside
+  tutor: docs/learning/milestone-5-briefing.md.
+
+## 2026-12-25: Milestone 6 (expiry, ledger health, categories, history, admin)
+- Diagnostic questions (expiry vs approve race; a bug that breaks invariant 3 only): answers given at the
+  developer's request.
+- Step 1 built: `Account.setFrozen` (user wallets only, idempotent, on a locked row); `AccountAdminService`
+  (locks the wallet like a money operation, 404 ACCOUNT_NOT_FOUND, 422 NOT_A_USER_WALLET);
+  `POST /api/admin/accounts/{id}/freeze|unfreeze`; `GET /api/admin/users` (newest first by id, two queries per page
+  instead of N+1, own `PageResponse` instead of serialising PageImpl, max page size 100, no password hash).
+  Tests: frozen wallet can't send, top up or receive (sender gets generic RECIPIENT_UNAVAILABLE) until unfrozen;
+  approve refused for a frozen receiver, reject refunds a frozen sender (the deferred D13 tests); admin-only,
+  system accounts refused. AuthFlowTest updated: /api/admin/users now exists, so ADMIN gets 200 instead of 404.
+  77 tests passing.
+- Known gap: no audit record of WHO froze an account (only fraud reviews record the reviewer). Candidate for the
+  milestone 7 security review.
+- Checkpoint: pending.

@@ -77,6 +77,20 @@ public class Account {
         return next;
     }
 
+    /**
+     * Freezing stops money LEAVING (transfers, top-ups) and ARRIVING (new transfers, hold approvals), but never
+     * stops a refund back to its owner (D13). Only user wallets: freezing SYSTEM_FUNDING would stop every top-up.
+     * Idempotent: freezing a frozen wallet changes nothing, so a retried admin click is harmless.
+     * Must be called on a row locked FOR UPDATE, like apply(): a transfer that already holds the lock finishes
+     * first, and every later transfer sees the new status.
+     */
+    public void setFrozen(boolean frozen) {
+        if (type != AccountType.USER_WALLET) {
+            throw new IllegalStateException("Only user wallets can be frozen, not " + type);
+        }
+        this.status = frozen ? AccountStatus.FROZEN : AccountStatus.ACTIVE;
+    }
+
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
     public AccountType getType() { return type; }
