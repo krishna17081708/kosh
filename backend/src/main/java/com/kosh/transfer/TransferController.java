@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class TransferController {
 
-    private final TransferService transferService;
+    private final TransferFacade transferFacade;
 
-    public TransferController(TransferService transferService) {
-        this.transferService = transferService;
+    public TransferController(TransferFacade transferFacade) {
+        this.transferFacade = transferFacade;
     }
 
     /**
@@ -32,6 +32,6 @@ public class TransferController {
                                      @RequestHeader("Idempotency-Key") @Pattern(regexp = "[A-Za-z0-9_-]{8,64}")
                                      String idempotencyKey,
                                      @Valid @RequestBody TransferRequest request) {
-        return transferService.execute(user.id(), idempotencyKey, request);
+        return transferFacade.transfer(user.id(), idempotencyKey, request);
     }
 }

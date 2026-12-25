@@ -121,6 +121,13 @@ public class TransferService {
         return new TransferResponse(tx.getReference(), tx.getStatus(), amount, recipient.getEmail(), request.note());
     }
 
+    /** Used by TransferFacade after a duplicate-key race: a NEW, read-only transaction (the failed one is gone). */
+    @Transactional(readOnly = true)
+    public Optional<TransferResponse> replayExisting(Long senderUserId, String idempotencyKey, TransferRequest request) {
+        return transactions.findByInitiatorUserIdAndIdempotencyKey(senderUserId, idempotencyKey)
+                .map(original -> replay(original, RequestFingerprint.of(request)));
+    }
+
     /**
      * Same key seen before. Same request → return the ORIGINAL result (same reference, same status), so the
      * client can retry blindly. Different request → refuse: a key means "this exact request" (D5).
