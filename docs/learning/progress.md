@@ -361,3 +361,21 @@
   balance to the sum of its entries, guarded by the diagnosed old value (2 rows updated). Ledger entries untouched
   (append-only; the two wrong balance_after values stay as history). After: 0 drifted accounts; Overview re-run →
   All 4 checks passed. Fraud stats panel also matched today's activity (3 allowed, 1 held, 1 blocked).
+- Step 1 check (where should the health check run): answer given at the developer's request (on a schedule, e.g.
+  nightly plus after deploys, alerting an on-call engineer or finance ops, not only when someone opens the page; a
+  full scan is O(all entries) and competes with live traffic, so run it on a replica or incrementally per day/account).
+- Step 2 built (review queue): one card per hold (amount, sender → receiver, note, age and time to auto-refund,
+  score with the thresholds, a table of every rule with points and detail: admin-only, D18). Approve… / Reject… open
+  an inline confirmation that says exactly where the money goes; focus moves to "Yes" and Cancel returns it to the
+  opener. The list changes only after the server answers (no optimistic removal), then every admin query refetches.
+  No Idempotency-Key for resolve: the row lock + status check make it naturally idempotent (a repeat gets 409
+  ALREADY_RESOLVED, D3), which the UI explains ("already resolved, so nothing changed"). RECEIVER_NOT_ACTIVE (D13)
+  says only reject is possible; no answer says the outcome is unknown and retrying is safe. Ages use TanStack's
+  dataUpdatedAt, not Date.now() during render (oxlint purity rule). `Button` now takes a ref (React 19 prop).
+  6 new tests (45 frontend total). The cancel-focus test caught a real bug: focus was moved before React had
+  rendered the opener again, so it fell to <body>; fixed by moving focus in an effect. Mechanism check: sending the
+  request on the first click (no confirmation) failed 3 tests; restored.
+  Verified live: the ₹12,000 hold from step 6 of M8 (score 45: New account 20 + Large, new recipient 25) approved
+  through the UI → "Approved … Settlement KSH-f332…", queue empty; a second approve through the API → 409
+  ALREADY_RESOLVED; Overview: Approved 1, SYSTEM_HOLD 0.00 = pending 0.00, all 4 checks passed. Not verified live:
+  reject and RECEIVER_NOT_ACTIVE (no other hold / no frozen receiver yet; both unit-tested).

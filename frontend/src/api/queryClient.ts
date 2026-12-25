@@ -29,4 +29,6 @@ export const queryKeys = {
   // Admin data lives under its own prefix: a user's cache never holds it, and sign-out clears everything anyway.
   fraudStats: ['admin', 'fraud-stats'] as const,
   ledgerHealth: ['admin', 'ledger-health'] as const,
+  reviewQueue: (page: number) => ['admin', 'review-queue', page] as const,
+  allAdmin: ['admin'] as const,
 }

@@ -6,6 +6,7 @@ import { AppShell, type ShellLink } from './layout/AppShell'
 import { AddMoneyPage } from './money/AddMoneyPage'
 import { SendMoneyPage } from './money/SendMoneyPage'
 import { AdminComingSoon, OverviewPage } from './admin/OverviewPage'
+import { ReviewQueuePage } from './admin/ReviewQueuePage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 
@@ -32,7 +33,7 @@ export default function App() {
 
       <Route path="/admin" element={<RequireRole role="ADMIN"><AppShell links={adminLinks} area="Admin" /></RequireRole>}>
         <Route index element={<OverviewPage />} />
-        <Route path="review" element={<AdminComingSoon title="Review queue" step="step 2" />} />
+        <Route path="review" element={<ReviewQueuePage />} />
         <Route path="users" element={<AdminComingSoon title="Users" step="step 3" />} />
         <Route path="transactions" element={<AdminComingSoon title="All transactions" step="step 4" />} />
       </Route>

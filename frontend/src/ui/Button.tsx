@@ -1,6 +1,7 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement> // React 19: ref is an ordinary prop, so focus can be moved to a button
   variant?: 'primary' | 'secondary'
   /** While true the button is disabled (no double submit) and shows loadingText. */
   loading?: boolean

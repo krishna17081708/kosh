@@ -21,3 +21,23 @@ export interface LedgerHealthReport {
   invariants: InvariantResult[]
   checkedAt: string
 }
+
+export interface QueueItem {
+  reference: string
+  amount: number
+  from: string // sender's email
+  to: string // receiver's email
+  note: string | null
+  createdAt: string
+  expiresAt: string // when the expiry job refunds it if nobody decides
+  score: number
+  triggeredRules: { rule: string; points: number; detail: string }[]
+}
+
+export interface HoldResolution {
+  reference: string
+  status: 'COMPLETED' | 'REJECTED'
+  outcome: ReviewOutcome
+  settlementReference: string
+  resolvedAt: string
+}
