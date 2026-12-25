@@ -58,6 +58,20 @@ kosh:
     # Confirmed by the developer 2026-12-25 (PLAN didn't fix values).
     max-per-transfer: 50000.00
     max-per-day: 100000.00
+  fraud:
+    # PLAN §7. Score = sum of the points of the rules that fire. 0–39 ALLOW, 40–69 REVIEW, 70+ BLOCK.
+    # Must list exactly the FraudRule beans: FraudEngine refuses to start otherwise.
+    # "[...]" keeps the key as written: without brackets Spring drops the '_' from map keys (LARGEAMOUNT).
+    review-at: 40
+    block-at: 70
+    points:
+      "[LARGE_AMOUNT]": 35
+      "[HIGH_VELOCITY]": 30
+      "[NEW_RECIPIENT_LARGE]": 25
+      "[NEW_ACCOUNT]": 20
+      "[ODD_HOURS]": 10
+      "[FAN_OUT]": 30
+      "[BALANCE_DRAIN]": 15
   admin:
     # Seeded on startup by AdminSeeder (PLAN §10). No defaults: a missing value fails startup.
     email: ${ADMIN_EMAIL}

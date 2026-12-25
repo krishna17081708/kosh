@@ -104,3 +104,18 @@
   uk_transactions_idempotency). 56 tests passing. Developer answered Q1 (duplicate top-up) correctly but shallowly;
   Q2 (why lookup-after-lock removes the race, and its cost) revealed on request: gap to revisit.
 - Checkpoint: pending.
+- Check question (why keep UNIQUE (user, key) when the wallet lock serialises): answer given at the developer's request.
+- Checkpoints for milestones 2, 3 and 4: DEFERRED again by the developer (2026-12-25), who chose to start
+  milestone 5. Still pending; briefings for an outside tutor are in docs/learning/milestone-{3,4}-briefing.md.
+
+## 2026-12-25: Milestone 5 (fraud engine, holds)
+- Step 1 built: `FraudContext` (record, filled once per transfer after locking), `FraudRule` interface (name +
+  optional admin-only detail; no points), the 7 rules in `FraudRules` (static nested @Components), `FraudEngine`
+  (List<FraudRule> injected = open/closed; sums points from config; ALLOW < 40 ≤ REVIEW < 70 ≤ BLOCK; refuses to start
+  if config and rules disagree), `FraudProperties` (kosh.fraud.*, map keys bracketed). 64 tests passing.
+- Decisions: points in config, trigger values as constants (cost: changing ₹20,000 needs a code change);
+  comparisons multiply instead of dividing (no rounding at the boundary); `sentToRecipientBefore` counts COMPLETED
+  only (D9 doesn't say; a held or blocked transfer shouldn't make a recipient "known").
+- Known limitation: failed business checks are not stored (D8), so they don't count toward HIGH_VELOCITY.
+- Diagnostic questions for milestone 5: skipped at the developer's request ("start building").
+- Checkpoint: pending.
