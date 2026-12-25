@@ -21,7 +21,7 @@ const fetchMock = vi.fn<typeof fetch>(async () => {
   if (!next) throw new Error('no answer queued')
   return next()
 })
-const keys = () => fetchMock.mock.calls.map(([, init]) => (init?.headers as Record<string, string>)['Idempotency-Key'])
+const keys = () => fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'))
 const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
 
 function renderPage(page: React.ReactNode) {
