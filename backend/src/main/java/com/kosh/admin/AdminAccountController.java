@@ -4,6 +4,8 @@ import com.kosh.account.AccountAdminService;
 import com.kosh.account.AccountAdminService.AccountStatusResponse;
 import com.kosh.admin.AdminUserService.AdminUserView;
 import com.kosh.common.PageResponse;
+import com.kosh.ledger.LedgerHealthService;
+import com.kosh.ledger.LedgerHealthService.LedgerHealthReport;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,10 +20,19 @@ public class AdminAccountController {
 
     private final AccountAdminService accountAdmin;
     private final AdminUserService adminUsers;
+    private final LedgerHealthService ledgerHealth;
 
-    public AdminAccountController(AccountAdminService accountAdmin, AdminUserService adminUsers) {
+    public AdminAccountController(AccountAdminService accountAdmin, AdminUserService adminUsers,
+                                  LedgerHealthService ledgerHealth) {
         this.accountAdmin = accountAdmin;
         this.adminUsers = adminUsers;
+        this.ledgerHealth = ledgerHealth;
+    }
+
+    /** Always 200: the report says healthy or not. A 5xx would mean "the CHECK failed", which is different. */
+    @GetMapping("/ledger/health")
+    public LedgerHealthReport ledgerHealth() {
+        return ledgerHealth.check();
     }
 
     @GetMapping("/users")

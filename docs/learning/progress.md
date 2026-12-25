@@ -169,6 +169,15 @@
   context and its clock are cached across classes). Tests: 47 h 59 min not expired, 48 h 01 min refunded with
   EXPIRED/SYSTEM/no reviewer; admin approve vs expiry racing → exactly one wins. Verified separately that the app
   context starts with scheduling ON and registers HoldExpiryJob.run (throwaway test, deleted). 79 tests passing.
+- Step 2 check (@Transactional on the job): answer given at the developer's request (joins → one failure rolls back
+  all, locks held for the batch, and self-invocation would skip the annotation in production but not in tests).
+- Step 3 built: `LedgerHealthService.check()` (4 invariants: entries sum to 0 overall and per transaction; balance =
+  entries per account; SYSTEM_HOLD = sum of PENDING_REVIEW transfers; no hold pending past 48 h + 15 min), run as
+  ONE read-only REPEATABLE READ transaction so all queries see the same snapshot (false mismatches impossible while
+  transfers commit); `GET /api/admin/ledger/health` (always 200, `healthy` flag + per-invariant detail, first 10 bad
+  ids). Tests: shared test DB is healthy after all other tests' committed data and real activity; raw-SQL corruption
+  trips exactly the matching invariant(s). 81 tests passing. NOT verified by a test: that REPEATABLE READ prevents a
+  false alarm under concurrent commits (hard to force deterministically).
 - Known limitation: more than 100 due holds in one run → the rest wait 15 min more (could break invariant 4's
   "48 h + one interval" bound at large volume).
 - Known gap: no audit record of WHO froze an account (only fraud reviews record the reviewer). Candidate for the

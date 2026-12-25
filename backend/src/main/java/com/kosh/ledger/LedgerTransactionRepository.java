@@ -66,6 +66,20 @@ public interface LedgerTransactionRepository extends JpaRepository<LedgerTransac
             order by t.createdAt""")
     List<String> findHoldReferencesCreatedBefore(@Param("cutoff") Instant cutoff, Pageable batch);
 
+    /** Invariant 3: total amount of transfers waiting in SYSTEM_HOLD. */
+    @Query("""
+            select coalesce(sum(t.amount), 0) from LedgerTransaction t
+            where t.status = com.kosh.ledger.TransactionStatus.PENDING_REVIEW
+              and t.type = com.kosh.ledger.TransactionType.TRANSFER""")
+    BigDecimal sumPendingHolds();
+
+    /** Invariant 4: holds still pending although created before the cutoff. */
+    @Query("""
+            select count(t) from LedgerTransaction t
+            where t.status = com.kosh.ledger.TransactionStatus.PENDING_REVIEW
+              and t.type = com.kosh.ledger.TransactionType.TRANSFER and t.createdAt < :cutoff""")
+    long countHoldsCreatedBefore(@Param("cutoff") Instant cutoff);
+
     // --- Fraud history (PLAN §7, counting table D9). All filter on from_account_id first, so they use the index
     //     (from_account_id, created_at): cost grows with ONE sender's history, not with the whole table.
 
