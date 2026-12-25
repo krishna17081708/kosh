@@ -13,6 +13,9 @@ public interface LedgerTransactionRepository extends JpaRepository<LedgerTransac
 
     Optional<LedgerTransaction> findByReference(String reference);
 
+    /** Idempotency lookup (D4). Backed by UNIQUE (initiator_user_id, idempotency_key). */
+    Optional<LedgerTransaction> findByInitiatorUserIdAndIdempotencyKey(Long initiatorUserId, String idempotencyKey);
+
     /**
      * Total of one type of transaction INTO an account in [from, to). Uses index (to_account_id, created_at).
      * coalesce: SUM over zero rows is NULL in SQL, and we want 0.

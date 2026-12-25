@@ -24,11 +24,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * ONE attempt at a transfer, in ONE database transaction (PLAN §6). Every failure throws, rolls back and
- * stores nothing (D8). Idempotency (step 3) and the retry/replay facade (step 4) wrap this later.
+ * stores nothing (D8). The retry/replay facade (step 4) will wrap this.
  * Fraud evaluation arrives in milestone 5; until then every transfer is ALLOW → COMPLETED.
  */
 @Service
@@ -58,7 +59,15 @@ public class TransferService {
     }
 
     @Transactional
-    public TransferResponse execute(Long senderUserId, TransferRequest request) {
+    public TransferResponse execute(Long senderUserId, String idempotencyKey, TransferRequest request) {
+        // --- Idempotency FIRST (D4, D5, D7): a retry must never run the checks or move money again.
+        String fingerprint = RequestFingerprint.of(request);
+        Optional<LedgerTransaction> earlier =
+                transactions.findByInitiatorUserIdAndIdempotencyKey(senderUserId, idempotencyKey);
+        if (earlier.isPresent()) {
+            return replay(earlier.get(), fingerprint);
+        }
+
         BigDecimal amount = request.amount().setScale(2, RoundingMode.UNNECESSARY);
 
         // --- Checks that need no lock: they depend only on the request and on data that doesn't move money.
@@ -106,9 +115,27 @@ public class TransferService {
         LedgerTransaction tx = new LedgerTransaction("KSH-" + UUID.randomUUID(), senderUserId, TransactionType.TRANSFER,
                 TransactionStatus.COMPLETED, amount, senderWalletId, recipientWalletId, now);
         tx.describe(request.note(), null); // category: milestone 6
+        tx.recordRequest(idempotencyKey, fingerprint);
         ledger.post(tx, List.of(Leg.debit(senderWalletId, amount), Leg.credit(recipientWalletId, amount)), locked);
 
         return new TransferResponse(tx.getReference(), tx.getStatus(), amount, recipient.getEmail(), request.note());
+    }
+
+    /**
+     * Same key seen before. Same request → return the ORIGINAL result (same reference, same status), so the
+     * client can retry blindly. Different request → refuse: a key means "this exact request" (D5).
+     * Note: only stored transactions can be replayed. Failed attempts are not stored (D8), so retrying a
+     * failed request re-runs it, which is what we want after, say, a top-up fixed the balance.
+     */
+    TransferResponse replay(LedgerTransaction original, String fingerprint) {
+        if (!original.getRequestFingerprint().equals(fingerprint)) {
+            throw unprocessable("IDEMPOTENCY_KEY_REUSED",
+                    "This Idempotency-Key was already used for a different transfer");
+        }
+        Long recipientUserId = accounts.findById(original.getToAccountId()).orElseThrow().getUserId();
+        String recipientEmail = users.findById(recipientUserId).orElseThrow().getEmail();
+        return new TransferResponse(original.getReference(), original.getStatus(), original.getAmount(),
+                recipientEmail, original.getNote());
     }
 
     private static ApiException recipientUnavailable() {

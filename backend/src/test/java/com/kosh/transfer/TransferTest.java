@@ -72,11 +72,17 @@ class TransferTest {
                 locker.lock(List.of(walletId, fundingId)));
     }
 
+    /** A new send: a fresh Idempotency-Key, like a real client. */
     private ResultActions send(User from, String toEmail, String amount) throws Exception {
+        return send(from, UUID.randomUUID().toString(), toEmail, amount, "lunch");
+    }
+
+    private ResultActions send(User from, String key, String toEmail, String amount, String note) throws Exception {
         return mockMvc.perform(post("/api/transfers").header("Authorization", "Bearer " + jwtService.issue(from))
+                .header("Idempotency-Key", key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"recipientEmail":"%s","amount":%s,"note":"lunch"}""".formatted(toEmail, amount)));
+                        {"recipientEmail":"%s","amount":%s,"note":"%s"}""".formatted(toEmail, amount, note)));
     }
 
     private BigDecimal balance(User user) {
@@ -149,5 +155,53 @@ class TransferTest {
                 .andExpect(jsonPath("$.code").value("DAILY_LIMIT_EXCEEDED"));
 
         assertEquals(0, balance(ravi).compareTo(new BigDecimal("100000.00")));
+    }
+
+    @Test
+    void sameKeySameRequestReplaysTheOriginalAndMovesMoneyOnce() throws Exception {
+        User asha = newUser("Asha");
+        User ravi = newUser("Ravi");
+        fund(asha, "1000.00");
+        String key = UUID.randomUUID().toString();
+
+        String first = send(asha, key, ravi.getEmail(), "300.00", "lunch")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        // The retry writes "300" instead of "300.00": same amount, so same fingerprint, so a replay.
+        String retry = send(asha, key, ravi.getEmail(), "300", "lunch")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        assertEquals((String) JsonPath.read(first, "$.reference"), JsonPath.read(retry, "$.reference"));
+        assertEquals(0, balance(asha).compareTo(new BigDecimal("700.00")), "money must move only once");
+        assertEquals(0, balance(ravi).compareTo(new BigDecimal("300.00")));
+    }
+
+    @Test
+    void sameKeyDifferentRequestIs422AndMovesNothing() throws Exception {
+        User asha = newUser("Asha");
+        User ravi = newUser("Ravi");
+        fund(asha, "1000.00");
+        String key = UUID.randomUUID().toString();
+
+        send(asha, key, ravi.getEmail(), "300.00", "lunch").andExpect(status().isCreated());
+        send(asha, key, ravi.getEmail(), "400.00", "lunch")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+
+        assertEquals(0, balance(asha).compareTo(new BigDecimal("700.00")));
+    }
+
+    @Test
+    void missingOrMalformedIdempotencyKeyIs400() throws Exception {
+        User asha = newUser("Asha");
+        User ravi = newUser("Ravi");
+        fund(asha, "1000.00");
+
+        mockMvc.perform(post("/api/transfers").header("Authorization", "Bearer " + jwtService.issue(asha))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"recipientEmail\":\"" + ravi.getEmail() + "\",\"amount\":10.00}"))
+                .andExpect(status().isBadRequest());
+        send(asha, "bad key!", ravi.getEmail(), "10.00", "x").andExpect(status().isBadRequest());
+
+        assertEquals(0, balance(asha).compareTo(new BigDecimal("1000.00")));
     }
 }
