@@ -40,6 +40,8 @@ export function UsersPage() {
 
   return (
     <div className="space-y-4">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>Users · Kosh admin</title>
       <h1 className="text-2xl font-semibold text-ink">Users</h1>
       <p className="text-muted">A frozen wallet can't send, receive or add money. Every change is recorded with the admin who made it.</p>
 

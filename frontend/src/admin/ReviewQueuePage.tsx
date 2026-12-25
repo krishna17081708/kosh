@@ -43,6 +43,8 @@ export function ReviewQueuePage() {
   const data = queue.data
   return (
     <div className="space-y-4">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>Review queue · Kosh admin</title>
       <h1 className="text-2xl font-semibold text-ink">Review queue</h1>
       <p className="text-muted">Transfers held by the fraud engine. Approving delivers the money; rejecting returns it to the sender. Either can't be undone.</p>
 

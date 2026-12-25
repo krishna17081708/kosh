@@ -65,6 +65,8 @@ export function AddMoneyPage() {
 
   return (
     <section className="max-w-md">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>Add money · Kosh</title>
       <h1 className="text-2xl font-semibold text-ink">Add money</h1>
       <p className="mt-1 text-muted">This is a simulated top-up: no real bank is involved.</p>
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4 rounded-card bg-surface p-6 shadow-card">

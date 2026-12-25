@@ -409,3 +409,18 @@
   test; restored. Verified live: 107 transactions over 6 pages; Blocked filter → the one ₹25,000 blocked transfer,
   URL ?status=BLOCKED; back button → All; Next → ?page=2 with 20 rows. Fixed after looking at the render: emails
   broke mid-word in the narrow pane, so each party now has its own line.
+- Step 4 check (OFFSET on a huge table): answer given at the developer's request. `LIMIT 20 OFFSET 9999980` makes MySQL
+  walk and discard ~10 million index entries before returning 20, so each page costs O(offset); deep pages get slower
+  linearly. Keyset paging (`WHERE id < :lastSeenId ORDER BY id DESC LIMIT 20`) seeks straight to the spot via the
+  index, O(page size) at any depth, and never shows a row twice when new rows arrive. Cost: no "jump to page 4,000"
+  and no exact "Page X of Y" without an extra COUNT; the URL carries a cursor, not a page number.
+- Step 5 (milestone 9 close): admin UI security pass recorded in security-reviews.md (Low 2, Info 1; #8 clickjacking
+  header deferred to milestone 10, #9 no step-up auth accepted, #10 audit email = practice task). Probes: user token on
+  admin endpoints → 403; admin token on money endpoints → 403; system account freeze → 422; an HTML note renders as
+  text in the admin table. Walkthrough by keyboard: Overview (all 4 checks passed) → Review queue → Users →
+  Transactions, aria-current and focus ring correct. Found and fixed: every page was titled just "Kosh" (WCAG 2.4.2),
+  so screen readers announced nothing on navigation; each page now renders its own <title> (React 19 hoists it), with a
+  test and a browser check ("Users · Kosh admin"). DESIGN.md extended with the admin screens, the confirmation
+  pattern, page titles and admin do's/don'ts. 52 frontend tests pass; build and lint clean.
+  Milestone 9 code-complete: PLAN §14 "full admin flow in the browser" verified across steps 1–5.
+  Test data added: step5-user-* / step5-recv-* (with the HTML-note transfer) in the dev database.

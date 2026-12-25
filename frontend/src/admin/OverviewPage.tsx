@@ -26,6 +26,8 @@ export function OverviewPage() {
 
   return (
     <div className="space-y-6">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>Overview · Kosh admin</title>
       <h1 className="text-2xl font-semibold text-ink">Overview</h1>
 
       <section aria-labelledby="health-heading" className="rounded-card bg-surface p-6 shadow-card">

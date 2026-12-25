@@ -42,6 +42,8 @@ export function HistoryPage() {
   const data = query.data
   return (
     <section className="space-y-4">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>History · Kosh</title>
       <h1 className="text-2xl font-semibold text-ink">History</h1>
 
       {/* A filter is a choice between views, so it's a group of toggle buttons with aria-pressed, not links. */}

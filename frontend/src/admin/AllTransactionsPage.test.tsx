@@ -70,6 +70,8 @@ describe('AllTransactionsPage', () => {
     expect(within(release).getByText('Hold released')).toBeInTheDocument()
     expect(within(release).getByText(/Hold \(system\)/)).toBeInTheDocument()
     expect(within(screen.getByText('KSH-TOP').closest('tr')!).getByText(/Funding \(system\)/)).toBeInTheDocument()
+    // WCAG 2.4.2: the tab and the screen reader name the page, not just "Kosh".
+    expect(document.title).toBe('All transactions · Kosh admin')
   })
 
   it('a status filter goes into the URL and the request, and starts again at page 1', async () => {

@@ -61,3 +61,30 @@ Revisit: #7 (CORS) when milestone 8 starts, unless the frontend uses the Vite de
   (2 of 3 tests failed) and restoring it.
   Known limits: counts reset on restart and are per instance; a distributed attack on one email (many IPs) is not
   stopped; no `Retry-After` header.
+
+## 2026-12-25: Milestone 9 admin UI (frontend admin pages + the admin endpoints they call)
+
+**Scope:** `frontend/src/admin/*`, `auth/guards.tsx`, `auth/tokenStore.ts`, `api/client.ts`, and the server rules they
+rely on (`SecurityConfig`, admin controllers). Severity counts: Critical 0, High 0, Medium 0, Low 2, Info 1.
+
+| # | Severity | Location | Issue | Scenario | Fix | Verification |
+|---|----------|----------|-------|----------|-----|--------------|
+| 8 | Low | frontend page responses (dev server; production serving not built yet) | No `X-Frame-Options` / CSP `frame-ancestors` on the HTML page (API responses do send `X-Frame-Options: DENY`) | another site frames the admin page and tricks a signed-in admin into clicking "Yes, approve" (clickjacking) | when the frontend is served for real (milestone 10), send `Content-Security-Policy: frame-ancestors 'none'` (plus a basic CSP) | fetch the page and assert the header |
+| 9 | Low | admin session (`tokenStore`, JWT 1 h) | No step-up re-authentication for approve / reject / freeze; no idle timeout | an admin leaves the tab open; anyone at the machine can resolve holds for up to 1 h | accept for a demo; in a real bank, re-ask for the password (or a second admin) on money-moving admin actions | — |
+| 10 | Info | `AccountAdminService.StatusChangeView` | Audit history returns the admin's id, not an email | an investigator must look the id up separately | add `changedByEmail` (the developer's practice task) | — |
+
+**Verified (run 2026-12-25, against the running dev backend):**
+- USER token → `GET /api/admin/users`, `/fraud/queue`, `/ledger/health` and `POST /api/admin/accounts/1/freeze`: all 403.
+  No token → 401.
+- ADMIN token (from the browser tab) → `POST /api/wallet/topup`, `POST /api/transfers`, `GET /api/dashboard/summary`:
+  all 403 (admins cannot move money, D15). Freezing SYSTEM_FUNDING (account 7) → 422 `NOT_A_USER_WALLET`.
+- Stored XSS attempt: a user sent a transfer with note `<img src=x onerror=alert(1)>`; the admin's All transactions page
+  shows it as text and contains no `<img>` element. No `dangerouslySetInnerHTML`, `innerHTML` or `eval` in `src/`.
+- `GET /api/admin/users` response contains no "password" field.
+- Admin confirmations: unit tests prove nothing is sent before "Yes" (breaking it failed 3 tests in each of the review
+  queue and users pages).
+
+**Not verified / out of scope:** production serving and headers (milestone 10); dependency CVEs; a real XSS audit
+beyond the escaping check above; token theft through browser extensions; the admin account's own password strength.
+
+**Open items:** #8 with milestone 10 (serving config); #9 accepted for the demo; #10 is the developer's practice task.

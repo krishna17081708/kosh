@@ -90,7 +90,7 @@ components:
 # Design System: Kosh
 
 Documented from the built user screens at the end of milestone 8 (login, register, dashboard, send money, add money,
-history). Product facts, users and voice live in `PRODUCT.md`; this file only describes how the screens look and behave.
+history), and extended with the admin screens at the end of milestone 9 (overview, review queue, users, all transactions). Product facts, users and voice live in `PRODUCT.md`; this file only describes how the screens look and behave.
 Written by hand: the impeccable engine is disabled in this project, so no `.impeccable/design.json` sidecar was generated.
 
 ## Overview
@@ -128,6 +128,8 @@ A quiet neutral base, one action colour, and status colours that only ever descr
 ### Status (text on its own tint, 6.4–6.8:1)
 - **Completed Green** (#166534 on #dcfce7), **Hold Amber** (#92400e on #fef3c7), **Blocked Red** (#991b1b on #fee2e2),
   **Refunded Grey** (#374151 on #f3f4f6).
+- Admin screens reuse the same pairs for other states, always with their own word: a ledger check is **Passed** (green)
+  or **Failed** (red); a wallet is **Active** (green) or **Frozen** (red); a hold's fraud score sits on Hold Amber.
 
 ### Chart series
 - **Money-in Blue** (#257de0) and **Money-out Orange** (#f47230), the dataviz reference slots 1–2 (validated: CVD ΔE
@@ -207,6 +209,38 @@ Money in and out: diverging columns on one shared scale, hover and arrow-key rea
 Pill toggle buttons with `aria-pressed` ("All", "Transfers", "Added money"); filter and page live in the URL. Paging is
 Previous / Next with "Page X of Y · N transactions".
 
+### Page titles
+Every page sets its own `<title>` ("History · Kosh", "Users · Kosh admin"), so browser tabs and screen readers name the
+page after each navigation (WCAG 2.4.2).
+
+## Admin screens
+
+Same tokens, components and voice as the user screens; only the density changes. Admins compare many rows, so lists
+become tables, and every admin page shows the full detail a user never sees (scores, rules, settlements, D18).
+
+- **Header:** the Kosh name followed by a Muted Ink "Admin" label, and four links: Overview, Review queue, Users,
+  Transactions. Admins never see user pages, and users never see admin pages (the server enforces both, the UI follows).
+- **Overview:** the ledger health card comes first, because a failed invariant means "stop and investigate". The verdict
+  carries the time it ran ("All 4 checks passed at 25 Dec, 02:40 pm") and "Run check again"; each invariant shows its
+  promise in plain words, its badge, and the raw detail in monospace so an engineer can act on it. A request that failed
+  is never shown as a failed ledger. Fraud stats follow as counts and ranked bars.
+- **Review queue:** one card per hold, oldest first: the amount as the card heading, sender to receiver, note, age and
+  time left before the automatic refund, the score on Hold Amber with its thresholds, and a table of every rule that
+  fired with points and reason.
+- **Users:** a table (name and email, joined, balance, wallet badge); admins show "Admin, no wallet" and no actions.
+  "Manage" opens one account panel below the table (focus moves to its heading) with the status, Freeze… or Unfreeze…,
+  and the status history ("Frozen by admin #37 (you)").
+- **All transactions:** a table with nothing hidden (holds, blocked attempts, settlements); one party per line in
+  "From → to", system accounts named "Funding (system)" and "Hold (system)", amounts without a sign. Status filter and
+  page live in the URL, like History.
+
+### Confirmation (signature, admin)
+Every admin action that moves money or locks a wallet opens an inline confirmation instead of a modal, so the details
+stay in view. It states the consequence in one sentence ("Deliver ₹12,000.00 to ravi@example.com? This can't be
+undone."), focus moves to the "Yes, …" button, and Cancel returns focus to the button that opened it. The screen
+changes only after the server answers; results and errors are announced in a polite live region, and "no answer" says
+the outcome is unknown and that trying again is safe.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -215,6 +249,8 @@ Previous / Next with "Page X of Y · N transactions".
 - **Do** say where the money is after every action, including the reference.
 - **Do** keep text at 4.5:1 or more and component borders at 3:1 or more; measure, don't guess.
 - **Do** give every chart a non-colour reading path (legend, labels, table).
+- **Do** make every irreversible admin action say its consequence and wait for "Yes" before sending anything.
+- **Do** show admins the time a health check ran, next to its verdict.
 
 ### Don't:
 - **Don't** use Indigo Action for decoration, illustrations or large fills.
@@ -222,3 +258,5 @@ Previous / Next with "Page X of Y · N transactions".
 - **Don't** show fraud scores, rule names or why a transfer was blocked to users (D18).
 - **Don't** put a minus sign on a blocked or refunded transfer: that money never left, or came back.
 - **Don't** draw a chart with two y-axes, a donut, or a number on every point.
+- **Don't** update an admin screen optimistically for an action that moves money or freezes a wallet.
+- **Don't** render user-written text (notes, names) as HTML anywhere; React's escaping is the defence, so never bypass it.

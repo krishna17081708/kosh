@@ -29,6 +29,8 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>Dashboard · Kosh</title>
       <h1 className="sr-only">Dashboard</h1>
       {frozen && (
         <Alert tone="info">Your wallet is frozen, so you can't send or add money right now. Your balance is safe.</Alert>

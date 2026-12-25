@@ -56,6 +56,8 @@ export function SendMoneyPage() {
 
   return (
     <section className="max-w-md">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>Send money · Kosh</title>
       <h1 className="text-2xl font-semibold text-ink">Send money</h1>
       <p className="mt-1 text-muted">Send to another Kosh user by their email address.</p>
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4 rounded-card bg-surface p-6 shadow-card">

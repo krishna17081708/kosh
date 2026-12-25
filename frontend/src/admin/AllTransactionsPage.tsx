@@ -58,6 +58,8 @@ export function AllTransactionsPage() {
   const data = query.data
   return (
     <section className="space-y-4">
+      {/* React 19 hoists <title> into <head>: each page names itself for tabs and screen readers. */}
+      <title>All transactions · Kosh admin</title>
       <h1 className="text-2xl font-semibold text-ink">All transactions</h1>
 
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
