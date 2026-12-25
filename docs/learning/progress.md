@@ -191,7 +191,7 @@
   `GET /api/transactions/{ref}` and `GET /api/dashboard/summary?days=1..90` (balance, on-hold total, every Kolkata day
   with money in/out of COMPLETED rows only, spending by category). Day grouping in Java (MySQL CONVERT_TZ needs
   time-zone tables). Counterparty emails in 2 queries per page. Endpoints USER-only.
-  DEVIATION from PLAN §9 (needs the developer's confirmation): someone else's transaction → 404, not 403, so the
+  Someone else's transaction → 404, not 403 (developer confirmed 2026-12-25; recorded as D24, PLAN §9 updated): the
   response never confirms a reference exists, and a receiver can't detect a pending hold (D14).
   Tests: sender sees all 3 rows, receiver only the completed one (and 404 on the hold), stranger 404, filter, paging;
   after approval the receiver sees the transfer once and no settlement row; admin 403; dashboard totals exclude the

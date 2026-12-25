@@ -335,8 +335,8 @@ only for retries of that send (D4).
 |---|---|
 | `VALIDATION_FAILED` (amount, scale, missing fields) | 400 |
 | bad credentials / missing or invalid JWT | 401 |
-| not allowed (role, someone else's transaction) | 403 |
-| `USER_NOT_FOUND`, `TRANSACTION_NOT_FOUND` | 404 |
+| not allowed (role) | 403 |
+| `USER_NOT_FOUND`, `TRANSACTION_NOT_FOUND` (also someone else's transaction, D24) | 404 |
 | `ALREADY_RESOLVED` (hold) | 409 |
 | `INSUFFICIENT_BALANCE`, `DAILY_LIMIT_EXCEEDED`, `TOPUP_LIMIT_EXCEEDED`, `ACCOUNT_FROZEN`, `RECIPIENT_UNAVAILABLE`, `SELF_TRANSFER`, `IDEMPOTENCY_KEY_REUSED`, `TRANSFER_BLOCKED`, `RECEIVER_NOT_ACTIVE` (approve) | 422 |
 
@@ -460,3 +460,4 @@ KOSH_ZONE=Asia/Kolkata
 | D21 | Ledger health checks 4 invariants (§4) | an unchecked invariant is just a hope |
 | D22 | No AI/LLM features | simpler, no network calls; `Categorizer` interface keeps v2 open |
 | D23 | READ COMMITTED isolation for all connections (added 2026-12-23, milestone 3) | under MySQL's REPEATABLE READ, plain reads after a row lock can see a snapshot from before the wait, so "read history after locking" (limits, fraud context) is stale; found by a concurrency test |
+| D24 | Someone else's (or a not-yet-visible) transaction → 404 TRANSACTION_NOT_FOUND, not 403 (added 2026-12-25, milestone 6) | a 403 confirms the reference exists and would let a receiver detect a pending hold (D14); cost: a less specific error for a confused user |
