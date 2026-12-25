@@ -448,3 +448,16 @@
   Guards (set before the first run): takeover flagged ≥ 90%, everyday payments flagged ≤ 5%. Mechanism check:
   raising review-at/block-at to 80/90 in application.yml made the takeover guard fail; restored.
   Only the new test was run (2 tests pass); the full backend suite was not re-run (no main code changed).
+- Step 1 check (gaming the simulation numbers): answer given at the developer's request. Adding many more everyday
+  payments (0% flagged) and dropping the big-purchase and low-and-slow scenarios would improve both overall numbers
+  without changing a rule. The README therefore states the mix and counts, the per-scenario table including the 0% and
+  99% rows, that the data is synthetic and written alongside the rules, and the seed.
+- Step 2 (Dockerfiles) BLOCKED by the machine: the C: drive is 100% full, so Docker Desktop's disk (still at
+  C:\...\Docker\wsl\disk\docker_data.vhdx, 10.2 GB) went read-only and both image builds failed ("read-only file
+  system"). The developer is freeing space and moving Docker's disk image to D:. backend/Dockerfile,
+  frontend/Dockerfile, frontend/nginx.conf and the .dockerignore files are written but NOT built, tested or committed.
+- Step 5 done early (README, while Docker is blocked): what Kosh demonstrates, a Mermaid architecture diagram, the
+  transfer algorithm in 7 steps, 10 key decisions each with its cost, the 7 rules, the simulation results with how to
+  read them, dev run instructions (verified earlier), Docker Compose marked "not yet verified", test commands and
+  counts (last full backend run 93; frontend 52), security summary, limitations. Every factual claim checked against
+  code/records; two corrections made before committing (two reviews, not three; Vite needs Node 20.19+/22.12+).
