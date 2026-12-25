@@ -2,7 +2,13 @@ import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { Button } from '../ui/Button'
 
-const links = [
+export interface ShellLink {
+  to: string
+  label: string
+  end: boolean
+}
+
+const userLinks: ShellLink[] = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/send', label: 'Send money', end: false },
   { to: '/add-money', label: 'Add money', end: false },
@@ -13,7 +19,7 @@ const links = [
  * The frame around every signed-in user page. NavLink sets aria-current="page" on the active link, so screen
  * readers announce where you are; the visual style reads the same attribute, so the two can't drift apart.
  */
-export function AppShell() {
+export function AppShell({ links = userLinks, area }: { links?: ShellLink[]; area?: string }) {
   const { auth, signOut } = useAuth()
   const name = auth.status === 'signed-in' ? auth.me.fullName : ''
 
@@ -28,7 +34,9 @@ export function AppShell() {
       </a>
       <header className="bg-surface shadow-card">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3">
-          <span className="text-lg font-semibold tracking-tight text-accent">Kosh</span>
+          <span className="text-lg font-semibold tracking-tight text-accent">
+            Kosh{area && <span className="ml-2 text-sm font-medium text-muted">{area}</span>}
+          </span>
           <nav aria-label="Main" className="order-last w-full md:order-none md:w-auto">
             <ul className="flex flex-wrap gap-1">
               {links.map((l) => (

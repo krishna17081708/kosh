@@ -26,4 +26,7 @@ export const queryKeys = {
   dashboard: (days: number) => ['dashboard', days] as const,
   transactions: (params: object) => ['transactions', params] as const,
   allTransactions: ['transactions'] as const,
+  // Admin data lives under its own prefix: a user's cache never holds it, and sign-out clears everything anyway.
+  fraudStats: ['admin', 'fraud-stats'] as const,
+  ledgerHealth: ['admin', 'ledger-health'] as const,
 }

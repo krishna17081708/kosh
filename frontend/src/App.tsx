@@ -2,12 +2,19 @@ import { Navigate, Route, Routes } from 'react-router'
 import { RequireRole, RequireSignedOut } from './auth/guards'
 import { DashboardPage } from './dashboard/DashboardPage'
 import { HistoryPage } from './history/HistoryPage'
-import { AppShell } from './layout/AppShell'
+import { AppShell, type ShellLink } from './layout/AppShell'
 import { AddMoneyPage } from './money/AddMoneyPage'
 import { SendMoneyPage } from './money/SendMoneyPage'
-import { AdminPlaceholder } from './pages/AdminPlaceholder'
+import { AdminComingSoon, OverviewPage } from './admin/OverviewPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+
+const adminLinks: ShellLink[] = [
+  { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin/review', label: 'Review queue', end: false },
+  { to: '/admin/users', label: 'Users', end: false },
+  { to: '/admin/transactions', label: 'Transactions', end: false },
+]
 
 /** Every route in one place: who may see it is decided by the guard wrapped around it. */
 export default function App() {
@@ -23,7 +30,12 @@ export default function App() {
         <Route path="history" element={<HistoryPage />} />
       </Route>
 
-      <Route path="/admin/*" element={<RequireRole role="ADMIN"><AdminPlaceholder /></RequireRole>} />
+      <Route path="/admin" element={<RequireRole role="ADMIN"><AppShell links={adminLinks} area="Admin" /></RequireRole>}>
+        <Route index element={<OverviewPage />} />
+        <Route path="review" element={<AdminComingSoon title="Review queue" step="step 2" />} />
+        <Route path="users" element={<AdminComingSoon title="Users" step="step 3" />} />
+        <Route path="transactions" element={<AdminComingSoon title="All transactions" step="step 4" />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

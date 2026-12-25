@@ -333,3 +333,18 @@
   `.impeccable/design.json` sidecar). The North Star "The clear receipt" is Claude's proposal, not the developer's
   wording: the playbook asks the user for it, so it's open for the developer to rename.
   Milestone 8 (PLAN §14: full user flow in the browser) is code-complete. Knowledge checkpoint still owed (with 2-7).
+
+## 2026-12-25: Milestone 9 (frontend: admin pages)
+- Diagnostic answers given at the developer's request: (1) no optimistic update for approve/reject: an irreversible
+  money action must show what the SERVER did; a row that vanishes then reappears after a 409 or network error leaves
+  the admin believing a hold was resolved when it wasn't (fine for a "Like", wrong for money). (2) "Ledger healthy"
+  is true only at the moment the check ran, and 4 passing checks prove consistency, not correctness (a wrong but
+  balanced transfer passes); show the check time next to the verdict and keep "Run check again" explicit.
+- Step 1 built: `AppShell` takes its links and an area label, so admins get the same frame ("Kosh Admin" + Overview,
+  Review queue, Users, Transactions); placeholders removed. Overview: ledger health (verdict + India time it ran,
+  each invariant with its plain-language promise and raw detail, "Run check again", a failed REQUEST is never shown
+  as a failed ledger), fraud decision and review-outcome counts (missing map keys shown as 0), top rules as ranked
+  bars. Health query: staleTime 0 and no refetch on window focus (a full scan on every tab switch is wasteful).
+  6 new tests (39 frontend total), including the developer's step 4 practice task (admin → overview, user → their
+  dashboard without any /api/admin request). Mechanism check: forcing the "passed" verdict failed the failed-check
+  test; restored. Not verified in the browser yet: needs the developer to sign in as admin (password stays in .env).
