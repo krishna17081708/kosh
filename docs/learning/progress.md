@@ -317,3 +317,19 @@
   unchanged; ₹60,000 top-up → field error (server text printed "₹50000.0", so the client now uses its own message);
   ₹500 top-up → new balance ₹36,999.50; dashboard: on hold ₹12,000.00, money out ₹1,500.50 (holds aren't spending).
   Not verified live: the unknown-outcome path (needs the backend to drop a response; unit-tested) and ACCOUNT_FROZEN.
+- Step 6 check (why no automatic retry): answer given at the developer's request (the same key makes it safe for the
+  money, but not for the person: silent retries stretch a stuck spinner to many seconds, and if the server is down the
+  user waits without knowing; an explicit "Try again" keeps them in control and informed. Auto-retry suits reads.)
+- Step 7 built (History): type filter as `aria-pressed` pills, Previous/Next paging, both kept in the URL (reload,
+  back button and links show the same page; URL page 1-based, API 0-based), `keepPreviousData` so paging doesn't
+  flash, empty states for "nothing yet" and "page past the end". Placeholder page removed. Server errors that belong to
+  a field now move focus to it (found in the walkthrough). 4 new tests (33 frontend total). Mechanism check: keeping
+  the page number when the filter changes failed the filter test; restored.
+  Full walkthrough in the browser as a new user: register → empty dashboard → add ₹2,000.50 (typed with a comma) →
+  send to self → "You can't send money to yourself." on the email field → send ₹250 "lunch" → Completed → dashboard
+  balance ₹1,750.50, in ₹2,000.50, out ₹250.00, Food ₹250.00 → History (2 rows), Transfers filter (1 row, URL
+  ?type=TRANSFER), back button → All.
+  `DESIGN.md` written from the built screens with impeccable's document playbook (engine disabled, so no
+  `.impeccable/design.json` sidecar). The North Star "The clear receipt" is Claude's proposal, not the developer's
+  wording: the playbook asks the user for it, so it's open for the developer to rename.
+  Milestone 8 (PLAN §14: full user flow in the browser) is code-complete. Knowledge checkpoint still owed (with 2-7).

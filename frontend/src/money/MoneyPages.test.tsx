@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -150,5 +150,19 @@ describe('Add money', () => {
     expect(await screen.findByRole('heading', { name: 'Money added' })).toBeInTheDocument()
     expect(screen.getByText('₹38,200.00')).toBeInTheDocument()
     expect(bodies()[0]).toEqual({ amount: '500' })
+  })
+})
+
+describe('server errors and focus', () => {
+  it('moves focus to the field a server error belongs to', async () => {
+    const user = userEvent.setup()
+    answers = [() => json(422, { code: 'SELF_TRANSFER', message: 'You cannot send money to yourself', timestamp: 't' })]
+    renderPage(<SendMoneyPage />)
+    await fillSend(user)
+    await user.click(screen.getByRole('button', { name: 'Send money' }))
+
+    const email = screen.getByLabelText("Recipient's email")
+    await waitFor(() => expect(email).toHaveFocus())
+    expect(email).toHaveAccessibleDescription("You can't send money to yourself.")
   })
 })

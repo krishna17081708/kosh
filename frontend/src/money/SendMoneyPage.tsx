@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { sendMoney, type TransferOutcome } from '../api/endpoints'
 import { formatRupees, parseAmountInput } from '../lib/money'
@@ -41,9 +41,16 @@ export function SendMoneyPage() {
     intent.submit({ recipientEmail: email, amount: amount.value, note: form.note.trim() || undefined })
   }
 
-  if (intent.result) return <Outcome result={intent.result} onAnother={() => { intent.reset(); setForm({ recipientEmail: '', amount: '', note: '' }) }} />
 
   const problem = intent.error && !intent.unknownOutcome ? describeMoneyError(intent.error) : null
+  // A server "no" that belongs to a field: move focus there, so the user hears the message and can fix it at once.
+  const problemField = problem?.field
+  useEffect(() => {
+    if (problemField) refs[problemField].current?.focus()
+    // Runs when a new error arrives (intent.error changes identity), not on every keystroke.
+  }, [intent.error]) // eslint-disable-line react-hooks/exhaustive-deps -- `refs` is rebuilt each render; its .current values are stable
+  if (intent.result) return <Outcome result={intent.result} onAnother={() => { intent.reset(); setForm({ recipientEmail: '', amount: '', note: '' }) }} />
+
   const fieldError = (f: Field) => errors[f] ?? (problem?.field === f ? problem.message : undefined)
   const locked = intent.unknownOutcome
 

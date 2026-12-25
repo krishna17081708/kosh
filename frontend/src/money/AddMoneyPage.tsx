@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { topUp } from '../api/endpoints'
 import { formatRupees, parseAmountInput } from '../lib/money'
@@ -17,6 +17,12 @@ export function AddMoneyPage() {
   const [amount, setAmount] = useState('')
   const [fieldError, setFieldError] = useState<string>()
   const intent = useMoneyIntent(runTopUp)
+  const amountRef = useRef<HTMLInputElement>(null)
+  const problem = intent.error && !intent.unknownOutcome ? describeMoneyError(intent.error) : null
+  const problemField = problem?.field
+  useEffect(() => {
+    if (problemField) amountRef.current?.focus() // the only field: a limit error is about the amount
+  }, [intent.error, problemField])
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -57,8 +63,6 @@ export function AddMoneyPage() {
     )
   }
 
-  const problem = intent.error && !intent.unknownOutcome ? describeMoneyError(intent.error) : null
-
   return (
     <section className="max-w-md">
       <h1 className="text-2xl font-semibold text-ink">Add money</h1>
@@ -66,6 +70,7 @@ export function AddMoneyPage() {
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4 rounded-card bg-surface p-6 shadow-card">
         {problem && !problem.field && <Alert>{problem.message}</Alert>}
         <TextField
+          ref={amountRef}
           label="Amount (₹)"
           inputMode="decimal"
           autoComplete="off"
