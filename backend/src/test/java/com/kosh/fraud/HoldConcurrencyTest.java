@@ -10,6 +10,7 @@ import com.kosh.auth.AuthService;
 import com.kosh.auth.RegisterRequest;
 import com.kosh.common.ApiException;
 import com.kosh.fraud.HoldReviewService.HoldResolution;
+import com.kosh.ledger.LedgerEntryRepository;
 import com.kosh.ledger.LedgerService;
 import com.kosh.ledger.LedgerTransaction;
 import com.kosh.ledger.Leg;
@@ -49,6 +50,7 @@ class HoldConcurrencyTest {
     @Autowired private SystemAccounts system;
     @Autowired private LedgerService ledger;
     @Autowired private TransactionTemplate tx;
+    @Autowired private LedgerEntryRepository entries;
 
     private User asha;
     private User ravi;
@@ -105,5 +107,59 @@ class HoldConcurrencyTest {
         // Whichever won, the ₹12,000 exists exactly once: with Ravi (approved) or back with Asha (rejected).
         assertEquals(0, balance(asha).add(balance(ravi)).compareTo(new BigDecimal("50000.00")),
                 "asha " + balance(asha) + " + ravi " + balance(ravi));
+    }
+
+    private User fundedUser(String name, String amount) {
+        User u = authService.register(new RegisterRequest(name, TestData.uniqueEmail(name.toLowerCase()), "correct-horse-42"));
+        Long walletId = accounts.findWalletIdByUserId(u.getId()).orElseThrow();
+        Long fundingId = system.fundingAccountId();
+        BigDecimal value = new BigDecimal(amount);
+        tx.executeWithoutResult(s -> ledger.post(new LedgerTransaction("KSH-" + UUID.randomUUID(), null,
+                        TransactionType.TOPUP, TransactionStatus.COMPLETED, value, fundingId, walletId, Instant.now()),
+                List.of(Leg.debit(fundingId, value), Leg.credit(walletId, value)), locker.lock(List.of(walletId, fundingId))));
+        return u;
+    }
+
+    private TransferResponse holdTo(User from, User to) {
+        TransferResponse r = facade.transfer(from.getId(), UUID.randomUUID().toString(),
+                new TransferRequest(to.getEmail(), new BigDecimal("12000.00"), null));
+        assertEquals(TransactionStatus.PENDING_REVIEW, r.status(), "setup: NEW_ACCOUNT + NEW_RECIPIENT_LARGE = 45");
+        return r;
+    }
+
+    /**
+     * PLAN §12: "transfer-to-R gets REVIEW while a hold to R is approved → no deadlock". Both touch the same two
+     * rows: R's wallet and SYSTEM_HOLD. The new hold takes [Asha, R] → HOLD; the approve takes R → HOLD. Same
+     * relative order (wallets before system accounts, D1), so no cycle can form however they interleave.
+     */
+    @Test
+    void newHoldsToRAndApprovalsOfHoldsToRInParallelAllSucceed() throws Exception {
+        User r = authService.register(new RegisterRequest("Rita", TestData.uniqueEmail("rita"), "correct-horse-42"));
+        User xavi = fundedUser("Xavi", "100000.00");
+        User asha = fundedUser("Asha", "100000.00");
+        adminId = users.save(new User("Kosh Admin", TestData.uniqueEmail("admin"), "unused", Role.ADMIN, Instant.now())).getId();
+        List<String> existingHolds = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) existingHolds.add(holdTo(xavi, r).reference()); // 5 attempts: no HIGH_VELOCITY yet
+        AtomicInteger turn = new AtomicInteger();
+
+        // 10 at once: 5 approvals of Xavi's holds to Rita, 5 new ₹12,000 transfers Asha → Rita (each held).
+        List<Object> results = ConcurrentRun.together(10, () -> {
+            int i = turn.getAndIncrement();
+            return i < 5
+                    ? holds.resolve(existingHolds.get(i), ReviewOutcome.APPROVED, ReviewerType.ADMIN, adminId)
+                    : facade.transfer(asha.getId(), UUID.randomUUID().toString(),
+                            new TransferRequest(r.getEmail(), new BigDecimal("12000.00"), null));
+        });
+
+        assertEquals(5, count(results, HoldResolution.class), "every approve must succeed: " + results);
+        assertEquals(5, results.stream().filter(x -> x instanceof TransferResponse t
+                && t.status() == TransactionStatus.PENDING_REVIEW).count(), "every new hold must succeed: " + results);
+        assertEquals(0, balance(r).compareTo(new BigDecimal("60000.00")), "Rita gets the 5 approved holds only");
+        assertEquals(0, balance(asha).compareTo(new BigDecimal("40000.00")), "Asha's 5 × ₹12,000 are on hold");
+        for (User u : List.of(r, xavi, asha)) {
+            Long walletId = accounts.findWalletIdByUserId(u.getId()).orElseThrow();
+            assertEquals(0, entries.sumByAccount(walletId).compareTo(balance(u)), "balance drifted from entries");
+        }
+        assertEquals(0, entries.sumAll().signum(), "all ledger entries must sum to zero");
     }
 }

@@ -139,6 +139,10 @@
   Tests: HoldReviewTest (approve, reject, 409 on second resolve, 403 for USER, 404, 409 for a never-held transfer);
   HoldConcurrencyTest (two parallel approves → one wins, one 409; approve vs reject race → money exists once).
   Verified: without the row lock both parallel approves succeed (double release). 73 tests passing.
+- Step 4 (PLAN §12 concurrency): 5 approvals of holds to R + 5 new held transfers to R, all in parallel → all 10
+  succeed, R gets exactly the 5 approved, invariants 1–2 hold. Verified: with approve locking SYSTEM_HOLD before the
+  wallet (D1 broken), 3 of 3 runs failed with 10 MySQL deadlocks each, even with the one deadlock retry (D2): the
+  retry is defence in depth, the lock order is the fix. 74 tests passing.
 - Not tested yet: approve refused for a frozen receiver, reject allowed for a frozen sender (need the
   milestone 6 freeze feature); hold expiry (milestone 6).
 - Checkpoint: pending.
