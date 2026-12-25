@@ -77,3 +77,24 @@
   money as JSON number vs string (before milestone 8).
 - Checkpoint: DEFERRED by the developer (milestone 2 and 3 checkpoints both pending, 2026-12-25). Must be done
   before milestone 4 is marked complete.
+
+## 2026-12-25: Milestone 4 (transfers: idempotency, facade, deadlock retry, concurrency)
+- Built: Testcontainers MySQL 8.4 for every Spring test (`@ServiceConnection`, one shared container, Flyway migrates
+  from empty; tests no longer touch the dev DB); `POST /api/transfers` (`TransferService.execute`, one attempt in one
+  transaction: per-transfer limit, recipient exists, not self, recipient active wallet → generic RECIPIENT_UNAVAILABLE,
+  sender active, balance, daily limit; both wallets locked in global order before the checks; failures store nothing,
+  D8; new code TRANSFER_LIMIT_EXCEEDED, limits ₹50,000 / ₹1,00,000); required `Idempotency-Key` header +
+  `RequestFingerprint` (SHA-256 of recipient + amount at scale 2 + note; same key + same request → replay,
+  different request → 422 IDEMPOTENCY_KEY_REUSED, D4/D5/D7); `TransferFacade` with no transaction (UNIQUE(user, key)
+  race → replay the winner in a new read-only transaction; retry once on MySQL 1213 only, D2/D6); concurrency tests
+  with a shared `ConcurrentRun` helper and ledger invariants 1–2 asserted after each. 53 tests passing.
+- Verified by removing the mechanism (from the commit records): without the duplicate-key catch the same-key race
+  test fails ("Duplicate entry … uk_transactions_idempotency"); with wallets locked in request order instead of
+  global order the opposing A↔B test fails (19 MySQL deadlocks). 50 parallel ₹30 transfers from ₹1,000: exactly 33
+  succeed, 17 INSUFFICIENT_BALANCE, balance never negative.
+- Concepts covered: real DB in tests vs H2; idempotency keys and request fingerprints; rollback-only transactions and
+  why recovery must sit outside them; replay in a new transaction; retry only on deadlock, not on lock-wait timeout.
+- Open gaps: diagnostic checks not answered (where idempotency state is stored; why rollback-only blocks
+  catch-and-continue); top-up still has no Idempotency-Key (PLAN §9 says all money-moving POSTs); money as JSON
+  number vs string (before milestone 8).
+- Checkpoint: pending.
