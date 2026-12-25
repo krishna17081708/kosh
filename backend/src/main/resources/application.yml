@@ -72,6 +72,12 @@ kosh:
       "[ODD_HOURS]": 10
       "[FAN_OUT]": 30
       "[BALANCE_DRAIN]": 15
+  holds:
+    # PLAN D12: unreviewed holds are refunded after 48 h; the job looks every 15 min, at most 100 holds per run.
+    # ISO-8601 durations: read both by @ConfigurationProperties (Duration) and by @Scheduled (string).
+    expire-after: PT48H
+    check-every: PT15M
+    batch-size: 100
   admin:
     # Seeded on startup by AdminSeeder (PLAN §10). No defaults: a missing value fails startup.
     email: ${ADMIN_EMAIL}

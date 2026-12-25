@@ -7,10 +7,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.testcontainers.mysql.MySQLContainer;
 
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
@@ -38,15 +34,13 @@ public class TestcontainersConfig {
     /**
      * Tests run at "today, ~12:00 Asia/Kolkata", whatever the real time is. Without this, ODD_HOURS (01:00–05:00)
      * would add 10 points to every transfer for anyone running the suite at night, and tests near a threshold
-     * would flip between ALLOW and REVIEW: a flaky test. The clock still ticks (windows like "last 10 minutes" work)
-     * and stays on the same Kolkata calendar day as the real time. @Primary wins over ClockConfig's clock.
-     * ODD_HOURS itself is tested with explicit times in FraudRulesTest.
+     * would flip between ALLOW and REVIEW: a flaky test. The clock still ticks (windows like "last 10 minutes" work).
+     * A test can move it forward (TestClock.advance) to check "48 hours later"; it must reset() afterwards, because
+     * Spring caches the context, and with it this clock, across test classes. @Primary wins over ClockConfig's clock.
      */
     @Bean
     @Primary
-    Clock testClock(@Value("${kosh.zone}") String zone) {
-        Clock real = Clock.system(ZoneId.of(zone));
-        Instant noonToday = LocalDate.now(real).atTime(12, 0).atZone(real.getZone()).toInstant();
-        return Clock.offset(real, Duration.between(real.instant(), noonToday));
+    TestClock testClock(@Value("${kosh.zone}") String zone) {
+        return TestClock.atNoonToday(ZoneId.of(zone));
     }
 }

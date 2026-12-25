@@ -1,6 +1,7 @@
 package com.kosh.ledger;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -52,6 +53,18 @@ public interface LedgerTransactionRepository extends JpaRepository<LedgerTransac
     BigDecimal sumOutgoing(@Param("accountId") Long accountId, @Param("type") TransactionType type,
                            @Param("statuses") Collection<TransactionStatus> statuses,
                            @Param("from") Instant from, @Param("to") Instant to);
+
+    /**
+     * Holds due for expiry (D12), oldest first. Uses INDEX (status, created_at): an equality on status, then a range
+     * on created_at, so MySQL reads only the due rows. Returns references only: each hold is then resolved in its
+     * own transaction, which locks and re-checks the row (it may have been approved meanwhile).
+     */
+    @Query("""
+            select t.reference from LedgerTransaction t
+            where t.status = com.kosh.ledger.TransactionStatus.PENDING_REVIEW
+              and t.type = com.kosh.ledger.TransactionType.TRANSFER and t.createdAt < :cutoff
+            order by t.createdAt""")
+    List<String> findHoldReferencesCreatedBefore(@Param("cutoff") Instant cutoff, Pageable batch);
 
     // --- Fraud history (PLAN §7, counting table D9). All filter on from_account_id first, so they use the index
     //     (from_account_id, created_at): cost grows with ONE sender's history, not with the whole table.

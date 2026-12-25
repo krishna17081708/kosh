@@ -109,6 +109,22 @@ class HoldConcurrencyTest {
                 "asha " + balance(asha) + " + ravi " + balance(ravi));
     }
 
+    @Test
+    void adminApproveAndTheExpiryJobRacingResolveTheHoldOnce() throws Exception {
+        String reference = committedHold();
+        AtomicInteger turn = new AtomicInteger();
+
+        // What HoldExpiryJob does for each due hold, at the same instant as an admin's approve.
+        List<Object> results = ConcurrentRun.together(2, () -> turn.getAndIncrement() == 0
+                ? holds.resolve(reference, ReviewOutcome.APPROVED, ReviewerType.ADMIN, adminId)
+                : holds.resolve(reference, ReviewOutcome.EXPIRED, ReviewerType.SYSTEM, null));
+
+        assertEquals(1, count(results, HoldResolution.class), "results: " + results);
+        assertEquals(1, results.stream().filter(r -> r instanceof ApiException e
+                && e.getCode().equals("ALREADY_RESOLVED")).count(), "results: " + results);
+        assertEquals(0, balance(asha).add(balance(ravi)).compareTo(new BigDecimal("50000.00")));
+    }
+
     private User fundedUser(String name, String amount) {
         User u = authService.register(new RegisterRequest(name, TestData.uniqueEmail(name.toLowerCase()), "correct-horse-42"));
         Long walletId = accounts.findWalletIdByUserId(u.getId()).orElseThrow();

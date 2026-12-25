@@ -160,6 +160,17 @@
   approve refused for a frozen receiver, reject refunds a frozen sender (the deferred D13 tests); admin-only,
   system accounts refused. AuthFlowTest updated: /api/admin/users now exists, so ADMIN gets 200 instead of 404.
   77 tests passing.
+- Step 1 check (existsById then lock): answer given at the developer's request.
+- Step 2 built: `HoldExpiryJob` (`@Scheduled` fixedDelay PT15M, not @Transactional: each hold resolved in its own
+  transaction via `HoldReviewService.resolve(…, EXPIRED, SYSTEM, null)`; ALREADY_RESOLVED skipped; other errors
+  logged and the batch continues; batch of 100 oldest first via INDEX (status, created_at)); `HoldProperties`
+  (expire-after PT48H, check-every PT15M); `SchedulingConfig` switch (`kosh.scheduling.enabled`, off in Maven tests
+  via surefire); `TestClock` (ticking, shifted to noon, `advance`/`reset`; reset after each test because the Spring
+  context and its clock are cached across classes). Tests: 47 h 59 min not expired, 48 h 01 min refunded with
+  EXPIRED/SYSTEM/no reviewer; admin approve vs expiry racing → exactly one wins. Verified separately that the app
+  context starts with scheduling ON and registers HoldExpiryJob.run (throwaway test, deleted). 79 tests passing.
+- Known limitation: more than 100 due holds in one run → the rest wait 15 min more (could break invariant 4's
+  "48 h + one interval" bound at large volume).
 - Known gap: no audit record of WHO froze an account (only fraud reviews record the reviewer). Candidate for the
   milestone 7 security review.
 - Checkpoint: pending.
