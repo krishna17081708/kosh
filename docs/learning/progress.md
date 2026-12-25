@@ -283,3 +283,19 @@
   focus on Full name; register → dashboard with token; sign out → /login, token gone; duplicate email → field error,
   focus on Email; wrong password → alert; sign in → dashboard; reload keeps the session; /login while signed in → /.
   Not verified: the admin redirect in the browser (needs the seeded admin's password, which stays in .env).
+- Step 4 check (frozen while signed in): answer given at the developer's request (the next money request gets the
+  server's 422 ACCOUNT_FROZEN; /api/me says FROZEN on the next reload or refetch; the UI may lag, the server never does).
+- Step 5 built (dashboard), chart forms chosen with the `dataviz` skill and checked against impeccable's craft floor:
+  balance card (hero figure, on-hold amount, Send / Add money), money in vs out as a diverging column chart on ONE
+  scale (rejected: two lines on two axes), spending by category as ranked one-hue bars (rejected: donut), 5 recent
+  transactions. Chart colours validated with the dataviz script (CVD ΔE 26.6, normal 35.2; money-out orange 2.88:1 on
+  white, so a legend and a "Show as table" view ship as relief). Hover tooltip and the same readout by keyboard
+  (arrow keys + polite live region). Each card has its own loading / empty / error-with-retry state. Displayed totals
+  are added in whole paise (`sumForDisplay`); blocked and refunded rows show no minus sign; dates in India time.
+  6 new tests (21 frontend total). Mechanism check: removing the "no sign for blocked/refunded" rule failed the
+  dashboard test; restored. Honest limit: the paise sum is proven by its unit test, not by the dashboard test, because
+  formatting to 2 decimals hides float error for small sums.
+  Verified in the browser with real data (top-up ₹50,000, transfers ₹300 "lunch" → Food and ₹1,200.50 "electricity
+  bill" → Bills): balance ₹48,499.50, totals, tooltip on hover, ranked categories, signed rows. First render showed
+  colliding axis labels (₹0 and ₹1.5K); fixed by placing each label on its gridline and dropping one within 12% of zero.
+  Not verified in the browser: an on-hold row and the frozen-wallet notice (covered in step 6 and by the backend tests).

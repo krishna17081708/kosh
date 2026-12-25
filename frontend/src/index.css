@@ -35,6 +35,12 @@
   --color-neutral: #374151;
   --color-neutral-tint: #f3f4f6;
 
+  /* Chart series (dataviz reference palette, slots 1-2; validated on white: CVD ΔE 26.6, normal 35.2).
+     Money out is 2.88:1 against white (below 3:1), so every chart ships a legend and a table view as relief.
+     Marks only: text never wears a series colour. */
+  --color-series-in: #257de0;
+  --color-series-out: #f47230;
+
   /* Shape and elevation: cards use the shadow OR a border, never both. */
   --radius-card: 12px;
   --radius-control: 8px;

@@ -12,6 +12,27 @@ export function formatRupees(amount: number): string {
   return rupees.format(amount)
 }
 
+const compact = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+
+/** For chart axes only: 12000 → "₹12K", 150000 → "₹1.5L". Never for an amount the user must read exactly. */
+export function formatRupeesCompact(amount: number): string {
+  return compact.format(amount)
+}
+
+/**
+ * A total for DISPLAY, added in whole paise (integers), so no floating-point error appears in the result.
+ * Math.round fixes the tiny error in amount * 100 itself (e.g. 1.1 * 100 = 110.00000000000001).
+ * The backend remains the source of truth for every balance; this only sums numbers already on the screen.
+ */
+export function sumForDisplay(amounts: number[]): number {
+  return amounts.reduce((paise, a) => paise + Math.round(a * 100), 0) / 100
+}
+
 export type AmountInput = { ok: true; value: string } | { ok: false; error: string }
 
 /**
