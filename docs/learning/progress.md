@@ -178,6 +178,13 @@
   ids). Tests: shared test DB is healthy after all other tests' committed data and real activity; raw-SQL corruption
   trips exactly the matching invariant(s). 81 tests passing. NOT verified by a test: that REPEATABLE READ prevents a
   false alarm under concurrent commits (hard to force deterministically).
+- Step 3 check (stale balance from the first-level cache?): answer given at the developer's request (no: one
+  persistence context per transaction with open-in-view off; only a second-level cache could serve stale data).
+- Step 4 built: `Categorizer` interface (dependency inversion) + `KeywordCategorizer` (whole-word, case-insensitive
+  with Locale.ROOT, priority order RENT > BILLS > FOOD > TRAVEL > SHOPPING, default OTHER); run in `TransferFacade`
+  BEFORE the transaction and once per request (not per retry); stored via `tx.describe(note, category)`.
+  Tests: categories, substrings don't match ("parents" ≠ rent), null/blank → OTHER, priority on two matches; a real
+  transfer with note "lunch" is stored as FOOD. 84 tests passing.
 - Known limitation: more than 100 due holds in one run → the rest wait 15 min more (could break invariant 4's
   "48 h + one interval" bound at large volume).
 - Known gap: no audit record of WHO froze an account (only fraud reviews record the reviewer). Candidate for the

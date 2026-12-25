@@ -5,6 +5,7 @@ import com.kosh.account.AccountLocker;
 import com.kosh.account.AccountRepository;
 import com.kosh.account.AccountStatus;
 import com.kosh.account.SystemAccounts;
+import com.kosh.category.Category;
 import com.kosh.common.ApiException;
 import com.kosh.common.BusinessDay;
 import com.kosh.fraud.FraudAssessment;
@@ -79,7 +80,8 @@ public class TransferService {
     }
 
     @Transactional
-    public TransferResponse execute(Long senderUserId, String idempotencyKey, TransferRequest request) {
+    public TransferResponse execute(Long senderUserId, String idempotencyKey, TransferRequest request,
+                                    Category category) {
         // --- Idempotency FIRST (D4, D5, D7): a retry must never run the checks or move money again.
         String fingerprint = RequestFingerprint.of(request);
         Optional<LedgerTransaction> earlier =
@@ -142,7 +144,7 @@ public class TransferService {
         //     recipient, even for a hold: approval (step 3) needs to know where the money goes.
         LedgerTransaction tx = new LedgerTransaction("KSH-" + UUID.randomUUID(), senderUserId, TransactionType.TRANSFER,
                 statusFor(verdict.decision()), amount, senderWalletId, recipientWalletId, now);
-        tx.describe(request.note(), null); // category: milestone 6
+        tx.describe(request.note(), category); // decided by TransferFacade, before the transaction
         tx.recordRequest(idempotencyKey, fingerprint);
         switch (verdict.decision()) {
             case ALLOW -> ledger.post(tx,

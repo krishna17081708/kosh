@@ -1,5 +1,7 @@
 package com.kosh.transfer;
 
+import com.kosh.category.Categorizer;
+import com.kosh.category.Category;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -19,14 +21,19 @@ public class TransferFacade {
     private static final int MYSQL_DEADLOCK = 1213;
 
     private final TransferService transferService;
+    private final Categorizer categorizer;
 
-    public TransferFacade(TransferService transferService) {
+    public TransferFacade(TransferService transferService, Categorizer categorizer) {
         this.transferService = transferService;
+        this.categorizer = categorizer;
     }
 
     public TransferResponse transfer(Long userId, String idempotencyKey, TransferRequest request) {
+        // Categorise BEFORE the transaction (PLAN §8): it needs no data and no lock, so it must not add time while
+        // the wallet rows are locked. Computed once, even if the attempt is retried.
+        Category category = categorizer.categorize(request.note());
         try {
-            return attemptWithDeadlockRetry(userId, idempotencyKey, request);
+            return attemptWithDeadlockRetry(userId, idempotencyKey, request, category);
         } catch (DataIntegrityViolationException e) {
             // Two requests with the same key raced: both missed the lookup, the other one committed first, and
             // our INSERT hit UNIQUE (initiator_user_id, idempotency_key). Our attempt rolled back (no money
@@ -37,14 +44,15 @@ public class TransferFacade {
     }
 
     /** One retry on deadlock only (D2): defence in depth; the global lock order (D1) is the real prevention. */
-    private TransferResponse attemptWithDeadlockRetry(Long userId, String key, TransferRequest request) {
+    private TransferResponse attemptWithDeadlockRetry(Long userId, String key, TransferRequest request,
+                                                      Category category) {
         try {
-            return transferService.execute(userId, key, request);
+            return transferService.execute(userId, key, request, category);
         } catch (CannotAcquireLockException e) {
             if (!isDeadlock(e)) {
                 throw e; // e.g. lock wait timeout: retrying would just wait again
             }
-            return transferService.execute(userId, key, request);
+            return transferService.execute(userId, key, request, category);
         }
     }
 

@@ -3,6 +3,7 @@ package com.kosh.transfer;
 import com.jayway.jsonpath.JsonPath;
 import com.kosh.TestData;
 import com.kosh.TestcontainersConfig;
+import com.kosh.category.Category;
 import com.kosh.account.AccountLocker;
 import com.kosh.account.AccountRepository;
 import com.kosh.account.SystemAccounts;
@@ -109,7 +110,9 @@ class TransferTest {
 
         assertEquals(0, balance(asha).compareTo(new BigDecimal("700.00")));
         assertEquals(0, balance(ravi).compareTo(new BigDecimal("300.00")));
-        Long txId = transactions.findByReference(JsonPath.read(json, "$.reference")).orElseThrow().getId();
+        LedgerTransaction stored = transactions.findByReference(JsonPath.read(json, "$.reference")).orElseThrow();
+        assertEquals(Category.FOOD, stored.getCategory(), "note 'lunch' is categorised by the facade");
+        Long txId = stored.getId();
         List<LedgerEntry> written = entries.findByTransactionId(txId);
         assertEquals(2, written.size());
         assertEquals(0, written.stream().map(LedgerEntry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add).signum());
