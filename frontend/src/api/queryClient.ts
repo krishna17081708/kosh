@@ -32,5 +32,6 @@ export const queryKeys = {
   reviewQueue: (page: number) => ['admin', 'review-queue', page] as const,
   adminUsers: (page: number) => ['admin', 'users', page] as const,
   statusChanges: (accountId: number) => ['admin', 'status-changes', accountId] as const,
+  adminTransactions: (status: string | null, page: number) => ['admin', 'transactions', status, page] as const,
   allAdmin: ['admin'] as const,
 }

@@ -5,9 +5,10 @@ import { HistoryPage } from './history/HistoryPage'
 import { AppShell, type ShellLink } from './layout/AppShell'
 import { AddMoneyPage } from './money/AddMoneyPage'
 import { SendMoneyPage } from './money/SendMoneyPage'
-import { AdminComingSoon, OverviewPage } from './admin/OverviewPage'
+import { OverviewPage } from './admin/OverviewPage'
 import { ReviewQueuePage } from './admin/ReviewQueuePage'
 import { UsersPage } from './admin/UsersPage'
+import { AllTransactionsPage } from './admin/AllTransactionsPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 
@@ -36,7 +37,7 @@ export default function App() {
         <Route index element={<OverviewPage />} />
         <Route path="review" element={<ReviewQueuePage />} />
         <Route path="users" element={<UsersPage />} />
-        <Route path="transactions" element={<AdminComingSoon title="All transactions" step="step 4" />} />
+        <Route path="transactions" element={<AllTransactionsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

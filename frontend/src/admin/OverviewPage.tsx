@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
 import { queryKeys } from '../api/queryClient'
 import { formatDateTime } from '../lib/format'
 import { Alert } from '../ui/Alert'
@@ -143,14 +142,5 @@ function TopRules({ rules }: { rules: { rule: string; hits: number }[] }) {
         </ul>
       )}
     </div>
-  )
-}
-
-export function AdminComingSoon({ title, step }: { title: string; step: string }): ReactNode {
-  return (
-    <section>
-      <h1 className="text-2xl font-semibold text-ink">{title}</h1>
-      <p className="mt-2 text-muted">This screen arrives in milestone 9, {step}.</p>
-    </section>
   )
 }

@@ -67,3 +67,17 @@ export interface StatusChange {
   changedBy: number // the admin's user id, taken from the verified token on the server
   changedAt: string
 }
+
+/** GET /api/admin/transactions rows: every transaction, both sides named (an email, or a system account's type). */
+export interface AdminTransaction {
+  reference: string
+  type: 'TOPUP' | 'TRANSFER' | 'HOLD_RELEASE' | 'HOLD_REFUND'
+  status: 'COMPLETED' | 'PENDING_REVIEW' | 'BLOCKED' | 'REJECTED'
+  amount: number
+  from: string | null
+  to: string | null
+  note: string | null
+  category: string | null
+  createdAt: string
+  resolvedAt: string | null
+}

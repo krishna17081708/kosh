@@ -395,3 +395,17 @@
   "Yes, approve" on a ₹12,000 hold to that receiver → "can only be rejected" (RECEIVER_NOT_ACTIVE, D13, now verified
   live); Reject → "Rejected: ₹12,000.00 returned to …", queue empty; Overview: Approved 1, Rejected 1, all 4 checks
   passed. Test users step3-sender-*/step3-receiver-* now exist in the dev database; the receiver stays frozen.
+- Step 3 check (frozen user still holds a valid JWT): answer given at the developer's request. The token only says
+  who they are and their role; whether a wallet may move money is read from the database on every money request,
+  under the wallet row lock (ACCOUNT_FROZEN 422). So their next send/add-money fails immediately, while reads still
+  work until the token expires. No revocation needed for freezing; revocation would matter only for decisions
+  taken from the token itself (the role), which is security finding #4 (accepted).
+- Step 4 built (All transactions): every transaction newest first, with nothing hidden (incoming holds, blocked
+  attempts, HOLD_RELEASE / HOLD_REFUND settlements), as a table: When, What (type, note, reference), From → to (one
+  party per line; system accounts named "Funding (system)" / "Hold (system)"), Amount (no sign: it is a movement
+  between two accounts), Status badge. Status filter and page in the URL like History (?status=BLOCKED&page=2; a new
+  filter returns to page 1; an unknown status falls back to All and is never sent). The "coming soon" placeholder
+  is gone. 3 new tests (52 frontend total). Mechanism check: keeping the page on a filter change failed the filter
+  test; restored. Verified live: 107 transactions over 6 pages; Blocked filter → the one ₹25,000 blocked transfer,
+  URL ?status=BLOCKED; back button → All; Next → ?page=2 with 20 rows. Fixed after looking at the render: emails
+  broke mid-word in the narrow pane, so each party now has its own line.

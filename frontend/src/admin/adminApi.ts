@@ -1,7 +1,7 @@
 import { apiRequest } from '../api/client'
 import type { PageResponse } from '../api/types'
 import type {
-  AccountStatusResponse, AdminUser, FraudStats, HoldResolution, LedgerHealthReport, QueueItem, StatusChange,
+  AccountStatusResponse, AdminTransaction, AdminUser, FraudStats, HoldResolution, LedgerHealthReport, QueueItem, StatusChange,
 } from './types'
 
 export function getFraudStats(signal?: AbortSignal): Promise<FraudStats> {
@@ -39,4 +39,13 @@ export function setFrozen(accountId: number, frozen: boolean): Promise<AccountSt
 
 export function getStatusChanges(accountId: number, signal?: AbortSignal): Promise<StatusChange[]> {
   return apiRequest(`/api/admin/accounts/${accountId}/status-changes`, { signal })
+}
+
+export function getAllTransactions(
+  params: { status?: AdminTransaction['status']; page: number },
+  signal?: AbortSignal,
+): Promise<PageResponse<AdminTransaction>> {
+  const search = new URLSearchParams({ page: String(params.page), size: '20' })
+  if (params.status) search.set('status', params.status)
+  return apiRequest(`/api/admin/transactions?${search}`, { signal })
 }
