@@ -62,7 +62,7 @@ class TopUpConcurrencyTest {
         Long userId = newUser();
         Long walletId = accounts.findWalletIdByUserId(userId).orElseThrow();
 
-        List<Object> results = ConcurrentRun.together(20, () -> topUpService.topUp(userId, new BigDecimal("100.00")));
+        List<Object> results = ConcurrentRun.together(20, () -> topUpService.topUp(userId, UUID.randomUUID().toString(), new BigDecimal("100.00")));
 
         assertTrue(results.stream().allMatch(r -> r instanceof TopUpResponse), "all 20 must succeed: " + results);
         BigDecimal balance = accounts.findById(walletId).orElseThrow().getBalance();
@@ -77,7 +77,7 @@ class TopUpConcurrencyTest {
         Long walletId = accounts.findWalletIdByUserId(userId).orElseThrow();
 
         // 3 × ₹50,000 at once against a ₹1,00,000 daily limit: exactly 2 may succeed.
-        List<Object> results = ConcurrentRun.together(3, () -> topUpService.topUp(userId, new BigDecimal("50000.00")));
+        List<Object> results = ConcurrentRun.together(3, () -> topUpService.topUp(userId, UUID.randomUUID().toString(), new BigDecimal("50000.00")));
 
         long ok = results.stream().filter(r -> r instanceof TopUpResponse).count();
         long refused = results.stream()
@@ -85,6 +85,23 @@ class TopUpConcurrencyTest {
         assertEquals(2, ok, "results: " + results);
         assertEquals(1, refused, "results: " + results);
         assertEquals(0, accounts.findById(walletId).orElseThrow().getBalance().compareTo(new BigDecimal("100000.00")));
+    }
+
+    @Test
+    void sameKeyTenTimesAtOnceAddsMoneyOnceAndAllGetTheSameAnswer() throws Exception {
+        Long userId = newUser();
+        Long walletId = accounts.findWalletIdByUserId(userId).orElseThrow();
+        String key = UUID.randomUUID().toString();
+
+        List<Object> results = ConcurrentRun.together(10, () -> topUpService.topUp(userId, key, new BigDecimal("500.00")));
+
+        // No facade: the lookup runs after the wallet lock, so the 9 losers queue and then find the winner's row.
+        assertTrue(results.stream().allMatch(r -> r instanceof TopUpResponse), "all must succeed: " + results);
+        assertEquals(1, results.stream().map(r -> ((TopUpResponse) r).reference()).distinct().count(), "one reference");
+        BigDecimal balance = accounts.findById(walletId).orElseThrow().getBalance();
+        assertEquals(0, balance.compareTo(new BigDecimal("500.00")), "money added more than once: " + balance);
+        assertEquals(0, entries.sumByAccount(walletId).compareTo(balance)); // invariant 2
+        assertEquals(0, entries.sumAll().signum());                         // invariant 1
     }
 
     @Test

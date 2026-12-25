@@ -28,6 +28,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -59,8 +60,13 @@ class TopUpTest {
     }
 
     private ResultActions topUp(String token, String amountJson) throws Exception {
-        return mockMvc.perform(post("/api/wallet/topup").header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"amount\":" + amountJson + "}"));
+        return topUp(token, UUID.randomUUID().toString(), amountJson); // a new send = a new key
+    }
+
+    private ResultActions topUp(String token, String key, String amountJson) throws Exception {
+        var request = post("/api/wallet/topup").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"amount\":" + amountJson + "}");
+        return mockMvc.perform(key == null ? request : request.header("Idempotency-Key", key));
     }
 
     private BigDecimal walletBalance() {
@@ -107,6 +113,34 @@ class TopUpTest {
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
         assertEquals(0, walletBalance().signum());
+    }
+
+    @Test
+    void sameKeyReplaysTheOriginalTopUpAndAddsMoneyOnce() throws Exception {
+        String token = token();
+        String key = UUID.randomUUID().toString();
+        String first = topUp(token, key, "500.00").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        topUp(token, "200.00").andExpect(status().isCreated()); // another top-up in between: balance is now 700
+
+        // The network dropped the first response; the client retries with the same key and body.
+        String retry = topUp(token, key, "500").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        assertEquals(first, retry, "a replay returns the original response, including the balance at that time");
+        assertEquals(0, walletBalance().compareTo(new BigDecimal("700.00")), "the retry must not add money again");
+    }
+
+    @Test
+    void sameKeyDifferentAmountIs422AndMissingKeyIs400() throws Exception {
+        String token = token();
+        String key = UUID.randomUUID().toString();
+        topUp(token, key, "500.00").andExpect(status().isCreated());
+
+        topUp(token, key, "600.00").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+        topUp(token, null, "100.00").andExpect(status().isBadRequest());
+        topUp(token, "short", "100.00").andExpect(status().isBadRequest());
+
+        assertEquals(0, walletBalance().compareTo(new BigDecimal("500.00")));
     }
 
     @Test

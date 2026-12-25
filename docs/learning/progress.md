@@ -95,6 +95,12 @@
 - Concepts covered: real DB in tests vs H2; idempotency keys and request fingerprints; rollback-only transactions and
   why recovery must sit outside them; replay in a new transaction; retry only on deadlock, not on lock-wait timeout.
 - Open gaps: diagnostic checks not answered (where idempotency state is stored; why rollback-only blocks
-  catch-and-continue); top-up still has no Idempotency-Key (PLAN §9 says all money-moving POSTs); money as JSON
-  number vs string (before milestone 8).
+  catch-and-continue); money as JSON number vs string (before milestone 8).
+- Added 2026-12-25: Idempotency-Key on top-up (closes the PLAN §9 gap). Lookup runs AFTER the wallet lock, so
+  same-key requests queue and the second sees the first's committed row (READ COMMITTED): no facade needed.
+  SYSTEM_FUNDING is locked only for a real top-up (wallet then FUNDING, still D1). Replay returns the original body,
+  balance = the wallet entry's balance_after. Fingerprint prefixed "TOPUP" so a transfer key reused here is 422.
+  Verified: with the lookup moved before the lock, the 10-same-key test fails (Duplicate entry on
+  uk_transactions_idempotency). 56 tests passing. Developer answered Q1 (duplicate top-up) correctly but shallowly;
+  Q2 (why lookup-after-lock removes the race, and its cost) revealed on request: gap to revisit.
 - Checkpoint: pending.

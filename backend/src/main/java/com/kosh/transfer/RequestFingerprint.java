@@ -1,5 +1,6 @@
 package com.kosh.transfer;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -21,6 +22,14 @@ public final class RequestFingerprint {
                 + "\n" + request.amount().setScale(2, RoundingMode.UNNECESSARY).toPlainString()
                 + "\n" + (request.note() == null ? "" : request.note());
         return sha256Hex(canonical);
+    }
+
+    /**
+     * Top-up: the amount is the whole request. The "TOPUP" prefix keeps it distinct from any transfer fingerprint,
+     * so a key reused across endpoints (keys are per user, not per endpoint) is caught as a different request.
+     */
+    public static String ofTopUp(BigDecimal amount) {
+        return sha256Hex("TOPUP\n" + amount.setScale(2, RoundingMode.UNNECESSARY).toPlainString());
     }
 
     private static String sha256Hex(String text) {
