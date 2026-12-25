@@ -1,12 +1,15 @@
 package com.kosh.admin;
 
 import com.kosh.auth.AuthenticatedUser;
+import com.kosh.common.PageResponse;
 import com.kosh.fraud.HoldReviewService;
 import com.kosh.fraud.HoldReviewService.HoldResolution;
 import com.kosh.fraud.ReviewOutcome;
 import com.kosh.fraud.ReviewerType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,9 +27,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminFraudController {
 
     private final HoldReviewService holdReviewService;
+    private final AdminFraudService adminFraudService;
 
-    public AdminFraudController(HoldReviewService holdReviewService) {
+    public AdminFraudController(HoldReviewService holdReviewService, AdminFraudService adminFraudService) {
         this.holdReviewService = holdReviewService;
+        this.adminFraudService = adminFraudService;
+    }
+
+    /** Held transfers waiting for a decision, oldest (closest to expiry) first. */
+    @GetMapping("/queue")
+    public PageResponse<AdminFraudService.QueueItem> queue(@RequestParam(defaultValue = "0") int page,
+                                                           @RequestParam(defaultValue = "20") int size) {
+        return adminFraudService.queue(page, size);
+    }
+
+    @GetMapping("/stats")
+    public AdminFraudService.FraudStats stats() {
+        return adminFraudService.stats();
     }
 
     @PostMapping("/{reference}/approve")

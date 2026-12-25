@@ -196,6 +196,19 @@
   Tests: sender sees all 3 rows, receiver only the completed one (and 404 on the hold), stranger 404, filter, paging;
   after approval the receiver sees the transfer once and no settlement row; admin 403; dashboard totals exclude the
   hold. 87 tests passing.
+- Step 5 check (can the dashboard's three reads disagree?): answer given at the developer's request (yes, briefly,
+  under READ COMMITTED if a transfer commits between them). Applied in step 6: `DashboardService.summary` now runs at
+  REPEATABLE READ (one snapshot, plain reads take no locks; cost: a few-ms-old snapshot and short undo retention).
+- Step 6 built (admin views, ADMIN-only): `GET /api/admin/transactions?status&page&size` (every transaction incl.
+  blocked, holds and settlement rows; newest first; accounts labelled by owner email or system type name, 2 queries
+  per page), `GET /api/admin/fraud/queue` (held transfers oldest first with score, triggered rules and
+  expiresAt = createdAt + kosh.holds.expire-after; 3 queries per page), `GET /api/admin/fraud/stats` (decision counts,
+  review outcomes, rule hits; aggregated in MySQL, rule hits via a native `JSON_TABLE` query: MySQL 8+ only).
+  Tests (`AdminViewsTest`): stats asserted as deltas because the test DB is shared; queue item score 45, both rules,
+  48 h expiry; BLOCKED filter returns only blocked rows; FUNDING label on a top-up; USER 403 on all three; unknown
+  status 400. My first story wrongly expected NEW_ACCOUNT on a ₹300 transfer (it needs > ₹5,000); the test caught it.
+  89 tests passing. Milestone 6 is code-complete.
+- Known limitation: stats are all-time; no date window yet. Fine for a simulation, slow on a very large table.
 - Known limitation: more than 100 due holds in one run → the rest wait 15 min more (could break invariant 4's
   "48 h + one interval" bound at large volume).
 - Known gap: no audit record of WHO froze an account (only fraud reviews record the reviewer). Candidate for the

@@ -11,6 +11,7 @@ import com.kosh.ledger.TransactionStatus;
 import com.kosh.ledger.TransactionType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -50,8 +51,11 @@ public class DashboardService {
         this.clock = clock;
     }
 
-    /** One read-only transaction: balance, holds and rows come from the same moment as far as possible. */
-    @Transactional(readOnly = true)
+    /**
+     * REPEATABLE READ: balance, on-hold total and rows are separate queries; one snapshot makes them agree even while
+     * transfers commit (same reasoning as LedgerHealthService). Plain reads take no locks, so nothing waits on this.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DashboardSummary summary(Long userId, int days) {
         if (days < 1 || days > MAX_DAYS) {
             throw new ApiException("VALIDATION_FAILED", HttpStatus.BAD_REQUEST, "days must be between 1 and " + MAX_DAYS);

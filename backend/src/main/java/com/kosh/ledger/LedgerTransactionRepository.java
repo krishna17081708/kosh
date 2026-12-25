@@ -18,6 +18,14 @@ public interface LedgerTransactionRepository extends JpaRepository<LedgerTransac
 
     Optional<LedgerTransaction> findByReference(String reference);
 
+    /** Admin view of every transaction, optionally one status. Newest first by id (= insert order, primary key). */
+    @Query("select t from LedgerTransaction t where (:status is null or t.status = :status) order by t.id desc")
+    Page<LedgerTransaction> findAllForAdmin(@Param("status") TransactionStatus status, Pageable pageable);
+
+    /** The fraud review queue: held transfers, oldest first, because the oldest is closest to expiry (D12). */
+    Page<LedgerTransaction> findByTypeAndStatusOrderByCreatedAtAscIdAsc(TransactionType type, TransactionStatus status,
+                                                                         Pageable pageable);
+
     /**
      * SELECT ... FOR UPDATE on the transaction row (D3). Two admins (or an admin and the expiry job) resolving the
      * same hold queue here; the second sees the first's committed status and gets 409. A locking read always reads
