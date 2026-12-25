@@ -118,4 +118,15 @@
   only (D9 doesn't say; a held or blocked transfer shouldn't make a recipient "known").
 - Known limitation: failed business checks are not stored (D8), so they don't count toward HIGH_VELOCITY.
 - Diagnostic questions for milestone 5: skipped at the developer's request ("start building").
+- Step 1 check (context built before vs after the lock): answer given at the developer's request.
+- Step 2 built: `FraudContextBuilder` (D9 counting: every stored attempt → velocity/fan-out, only COMPLETED →
+  average and "known recipient"); engine wired into `TransferService` after the checks: ALLOW posts sender →
+  receiver, REVIEW locks SYSTEM_HOLD (last in D1 order) and posts sender → HOLD, BLOCK stores the row with no
+  entries and is NOT an exception (so it commits); an assessment is stored for every decision.
+  Controller returns `ResponseEntity`: 201 / 202 / 422 `TransferBlockedResponse` (code, generic message,
+  reference, timestamp; no rule details, D18). Replays return the ORIGINAL outcome from the assessment's decision
+  (D7), and `createdAt` is truncated to microseconds so a replay matches what MySQL DATETIME(6) stores.
+  Tests: noon Kolkata test clock (ODD_HOURS would otherwise make night runs flaky); TransferTest runs with fraud
+  thresholds out of reach (cost: a second Spring context); FraudFlowTest covers ALLOW/REVIEW/BLOCK, replays and
+  the counting table. Verified: counting test fails when the average counts every attempt. 68 tests passing.
 - Checkpoint: pending.

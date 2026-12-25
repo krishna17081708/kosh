@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface LedgerTransactionRepository extends JpaRepository<LedgerTransaction, Long> {
@@ -40,4 +41,28 @@ public interface LedgerTransactionRepository extends JpaRepository<LedgerTransac
     BigDecimal sumOutgoing(@Param("accountId") Long accountId, @Param("type") TransactionType type,
                            @Param("statuses") Collection<TransactionStatus> statuses,
                            @Param("from") Instant from, @Param("to") Instant to);
+
+    // --- Fraud history (PLAN §7, counting table D9). All filter on from_account_id first, so they use the index
+    //     (from_account_id, created_at): cost grows with ONE sender's history, not with the whole table.
+
+    @Query("""
+            select count(t) from LedgerTransaction t
+            where t.fromAccountId = :accountId and t.type = :type and t.status in :statuses and t.createdAt >= :from""")
+    long countOutgoingSince(@Param("accountId") Long accountId, @Param("type") TransactionType type,
+                            @Param("statuses") Collection<TransactionStatus> statuses, @Param("from") Instant from);
+
+    @Query("""
+            select coalesce(sum(t.amount), 0) from LedgerTransaction t
+            where t.fromAccountId = :accountId and t.type = :type and t.status in :statuses and t.createdAt >= :from""")
+    BigDecimal sumOutgoingSince(@Param("accountId") Long accountId, @Param("type") TransactionType type,
+                                @Param("statuses") Collection<TransactionStatus> statuses, @Param("from") Instant from);
+
+    @Query("""
+            select distinct t.toAccountId from LedgerTransaction t
+            where t.fromAccountId = :accountId and t.type = :type and t.createdAt >= :from""")
+    List<Long> distinctRecipientsSince(@Param("accountId") Long accountId, @Param("type") TransactionType type,
+                                       @Param("from") Instant from);
+
+    boolean existsByFromAccountIdAndToAccountIdAndTypeAndStatus(Long fromAccountId, Long toAccountId,
+                                                                TransactionType type, TransactionStatus status);
 }

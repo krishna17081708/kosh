@@ -4,8 +4,15 @@ import com.kosh.account.Account;
 import com.kosh.account.AccountLocker;
 import com.kosh.account.AccountRepository;
 import com.kosh.account.AccountStatus;
+import com.kosh.account.SystemAccounts;
 import com.kosh.common.ApiException;
 import com.kosh.common.BusinessDay;
+import com.kosh.fraud.FraudAssessment;
+import com.kosh.fraud.FraudAssessmentRepository;
+import com.kosh.fraud.FraudContextBuilder;
+import com.kosh.fraud.FraudDecision;
+import com.kosh.fraud.FraudEngine;
+import com.kosh.fraud.FraudEngine.FraudResult;
 import com.kosh.ledger.LedgerService;
 import com.kosh.ledger.LedgerTransaction;
 import com.kosh.ledger.LedgerTransactionRepository;
@@ -22,15 +29,18 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * ONE attempt at a transfer, in ONE database transaction (PLAN §6). Every failure throws, rolls back and
- * stores nothing (D8). The retry/replay facade (step 4) will wrap this.
- * Fraud evaluation arrives in milestone 5; until then every transfer is ALLOW → COMPLETED.
+ * ONE attempt at a transfer, in ONE database transaction (PLAN §6). Every business-rule failure throws, rolls back
+ * and stores nothing (D8). A fraud BLOCK is different: it is NOT an exception. The attempt is stored (it feeds the
+ * sender's fraud history) and the transaction commits; the controller turns it into 422 TRANSFER_BLOCKED.
+ * TransferFacade wraps this with duplicate-key replay and one deadlock retry.
  */
 @Service
 public class TransferService {
@@ -45,16 +55,26 @@ public class TransferService {
     private final LedgerService ledger;
     private final LedgerTransactionRepository transactions;
     private final TransferLimits limits;
+    private final SystemAccounts systemAccounts;
+    private final FraudContextBuilder fraudContext;
+    private final FraudEngine fraudEngine;
+    private final FraudAssessmentRepository assessments;
     private final Clock clock;
 
     public TransferService(UserRepository users, AccountRepository accounts, AccountLocker locker, LedgerService ledger,
-                           LedgerTransactionRepository transactions, TransferLimits limits, Clock clock) {
+                           LedgerTransactionRepository transactions, TransferLimits limits, SystemAccounts systemAccounts,
+                           FraudContextBuilder fraudContext, FraudEngine fraudEngine,
+                           FraudAssessmentRepository assessments, Clock clock) {
         this.users = users;
         this.accounts = accounts;
         this.locker = locker;
         this.ledger = ledger;
         this.transactions = transactions;
         this.limits = limits;
+        this.systemAccounts = systemAccounts;
+        this.fraudContext = fraudContext;
+        this.fraudEngine = fraudEngine;
+        this.assessments = assessments;
         this.clock = clock;
     }
 
@@ -89,7 +109,7 @@ public class TransferService {
 
         // --- Lock both wallets in the global order (D1). Everything below sees the latest committed state
         //     (row locks + READ COMMITTED, D23), and a concurrent transfer touching either wallet waits.
-        Map<Long, Account> locked = locker.lock(List.of(senderWalletId, recipientWalletId));
+        Map<Long, Account> locked = new HashMap<>(locker.lock(List.of(senderWalletId, recipientWalletId)));
         Account sender = locked.get(senderWalletId);
         Account receiver = locked.get(recipientWalletId);
 
@@ -102,7 +122,9 @@ public class TransferService {
         if (sender.getBalance().compareTo(amount) < 0) {
             throw unprocessable("INSUFFICIENT_BALANCE", "Insufficient balance");
         }
-        Instant now = clock.instant();
+        // MySQL DATETIME(6) keeps microseconds (and ROUNDS extra digits). Truncate now, so the createdAt we return
+        // equals what a replay later reads back from the database.
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         Instant[] today = BusinessDay.window(now, clock.getZone());
         BigDecimal sentToday = transactions.sumOutgoing(
                 senderWalletId, TransactionType.TRANSFER, COUNTS_FOR_DAILY_LIMIT, today[0], today[1]);
@@ -111,14 +133,46 @@ public class TransferService {
                     + "; ₹" + sentToday.toPlainString() + " already sent today");
         }
 
-        // --- Post: sender −amount, receiver +amount (PLAN §5, ALLOW).
+        // --- Fraud (PLAN §6 steps 5–6): history is read AFTER the lock, so a burst of parallel transfers from one
+        //     sender is evaluated one by one, each seeing the ones before it.
+        FraudResult verdict = fraudEngine.evaluate(
+                fraudContext.build(sender, recipientWalletId, amount, now.atZone(clock.getZone())));
+
+        // --- Record and post according to the decision (PLAN §5). to_account_id is always the intended
+        //     recipient, even for a hold: approval (step 3) needs to know where the money goes.
         LedgerTransaction tx = new LedgerTransaction("KSH-" + UUID.randomUUID(), senderUserId, TransactionType.TRANSFER,
-                TransactionStatus.COMPLETED, amount, senderWalletId, recipientWalletId, now);
+                statusFor(verdict.decision()), amount, senderWalletId, recipientWalletId, now);
         tx.describe(request.note(), null); // category: milestone 6
         tx.recordRequest(idempotencyKey, fingerprint);
-        ledger.post(tx, List.of(Leg.debit(senderWalletId, amount), Leg.credit(recipientWalletId, amount)), locked);
+        switch (verdict.decision()) {
+            case ALLOW -> ledger.post(tx,
+                    List.of(Leg.debit(senderWalletId, amount), Leg.credit(recipientWalletId, amount)), locked);
+            case REVIEW -> {
+                // SYSTEM_HOLD is locked only now, and only for holds. It is LAST in the global order (D1), so taking
+                // it after the wallets keeps the order; and ALLOW transfers never contend on this shared row.
+                Long holdId = systemAccounts.holdAccountId();
+                locked.putAll(locker.lock(List.of(holdId)));
+                ledger.post(tx, List.of(Leg.debit(senderWalletId, amount), Leg.credit(holdId, amount)), locked);
+            }
+            case BLOCK -> transactions.save(tx); // stored (D8), no entries: no money moves
+        }
+        assessments.save(new FraudAssessment(tx.getId(), verdict.score(), verdict.decision(),
+                verdict.triggeredRules(), now));
 
-        return new TransferResponse(tx.getReference(), tx.getStatus(), amount, recipient.getEmail(), request.note());
+        return response(tx, tx.getStatus(), recipient.getEmail());
+    }
+
+    private static TransactionStatus statusFor(FraudDecision decision) {
+        return switch (decision) {
+            case ALLOW -> TransactionStatus.COMPLETED;
+            case REVIEW -> TransactionStatus.PENDING_REVIEW;
+            case BLOCK -> TransactionStatus.BLOCKED;
+        };
+    }
+
+    private static TransferResponse response(LedgerTransaction tx, TransactionStatus status, String recipientEmail) {
+        return new TransferResponse(tx.getReference(), status, tx.getAmount(), recipientEmail, tx.getNote(),
+                tx.getCreatedAt());
     }
 
     /** Used by TransferFacade after a duplicate-key race: a NEW, read-only transaction (the failed one is gone). */
@@ -141,8 +195,19 @@ public class TransferService {
         }
         Long recipientUserId = accounts.findById(original.getToAccountId()).orElseThrow().getUserId();
         String recipientEmail = users.findById(recipientUserId).orElseThrow().getEmail();
-        return new TransferResponse(original.getReference(), original.getStatus(), original.getAmount(),
-                recipientEmail, original.getNote());
+        return response(original, originalStatus(original), recipientEmail);
+    }
+
+    /**
+     * D7: a replay returns the ORIGINAL outcome. A hold that an admin has since approved is still answered as
+     * PENDING_REVIEW / 202, because that is what this request originally got; the current state is what
+     * GET /api/transactions/{reference} (milestone 6) is for. The fraud decision never changes, so it is the record
+     * of the original outcome. (No assessment = a transfer made before milestone 5: its status never changed.)
+     */
+    private TransactionStatus originalStatus(LedgerTransaction original) {
+        return assessments.findByTransactionId(original.getId())
+                .map(a -> statusFor(a.getDecision()))
+                .orElse(original.getStatus());
     }
 
     private static ApiException recipientUnavailable() {

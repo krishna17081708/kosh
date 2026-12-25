@@ -40,8 +40,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Business rules only (limits, balance, recipients, idempotency). Fraud is switched off here by moving the
+ * thresholds out of reach: a ₹50,000 transfer from a brand-new account would otherwise be BLOCKED, and these tests
+ * would be testing two things at once. Fraud decisions are tested in FraudFlowTest.
+ * Cost: different properties = a second Spring context (one more startup in the test run).
+ */
 @Import(TestcontainersConfig.class)
-@SpringBootTest
+@SpringBootTest(properties = {"kosh.fraud.review-at=1000", "kosh.fraud.block-at=2000"})
 @AutoConfigureMockMvc
 @Transactional
 class TransferTest {
