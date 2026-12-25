@@ -348,3 +348,16 @@
   6 new tests (39 frontend total), including the developer's step 4 practice task (admin → overview, user → their
   dashboard without any /api/admin request). Mechanism check: forcing the "passed" verdict failed the failed-check
   test; restored. Not verified in the browser yet: needs the developer to sign in as admin (password stays in .env).
+- Step 1 verified in the browser (developer signed in as admin in the pane; the password stayed in .env). The first
+  real run FAILED invariant 2 (BALANCE_EQUALS_ENTRIES) for accounts 7 (SYSTEM_FUNDING) and 119 (wallet of a
+  `load-…` test user): balance columns −610,710.60 and 200.00, entry sums −610,810.60 and 300.00 (±₹100).
+  Diagnosis (read-only SQL): top-up transaction 92 (₹100, 23 Dec 07:03:06.807 UTC) wrote correct entries, but both
+  entries' balance_after repeat the previous balance and the balance columns never moved: a lost update between
+  concurrent top-ups. Timing: 45 s before commit 4bd07c8 (concurrency tests + READ COMMITTED fix D23, "verified the
+  tests fail without the row lock"), when tests still ran against the dev database. Most likely that run, i.e. old
+  data from the pre-fix/break-check moment, not a live bug (circumstantial, not proven); TopUpConcurrencyTest covers
+  the current code. Lesson: tests prove the code keeps the invariants; only a scan proves the DATA does (D21).
+- Dev-database repair (developer's decision, 2026-12-25): in one transaction, locked accounts 7 and 119 and set each
+  balance to the sum of its entries, guarded by the diagnosed old value (2 rows updated). Ledger entries untouched
+  (append-only; the two wrong balance_after values stay as history). After: 0 drifted accounts; Overview re-run →
+  All 4 checks passed. Fraud stats panel also matched today's activity (3 allowed, 1 held, 1 blocked).
