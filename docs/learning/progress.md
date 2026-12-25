@@ -424,3 +424,27 @@
   pattern, page titles and admin do's/don'ts. 52 frontend tests pass; build and lint clean.
   Milestone 9 code-complete: PLAN §14 "full admin flow in the browser" verified across steps 1–5.
   Test data added: step5-user-* / step5-recv-* (with the HTML-note transfer) in the dev database.
+
+## 2026-12-25: Milestone 10 (Docker Compose, CI, README, simulation report)
+- Diagnostic questions: answered at the developer's request.
+  Q1: 100% detection on synthetic data is weak evidence because the scenarios and the rules come from the same
+  author's assumptions (circular); real accuracy needs labelled real data. From an honest user's view, 80% detection
+  with 2% false positives beats 100% with 30%: at a realistic fraud rate almost every flag in the second system lands
+  on an honest person (held money, a 48 h wait), and reviewers drown in alerts.
+  Q2: without readiness the backend starts first, its connection pool / Flyway fail to connect and Spring exits;
+  `depends_on: [mysql]` only waits for the container to START. Fix: a MySQL healthcheck plus
+  `depends_on: { mysql: { condition: service_healthy } }` (and a restart policy as a second line of defence).
+- Step 1 built (fraud simulation): `FraudSimulationTest`, plain JUnit (no Spring context, no DB), real 7 rules,
+  points and thresholds bound from the real application.yml with Spring Boot's Binder. 9 labelled scenarios, 4,200
+  transfers, fixed seed 20261225 (a second test proves same seed → same contexts). Writes
+  backend/target/fraud-simulation-report.md (copy in docs/fraud-simulation-report.md).
+  Result of the run (not tuned): recall 67.4% (809/1200), false-positive rate 11.9% (358/3000).
+  By scenario: takeover cash-out 100% flagged (202 blocked), new-account cash-out 93.3%, mule fan-out 76.3%,
+  low-and-slow takeover 0% (designed to evade every rule: the rules' known blind spot). False positives come from
+  big one-off purchases (99% held for review: LARGE_AMOUNT + NEW_RECIPIENT_LARGE = 60) and bill splitting (30.5%,
+  FAN_OUT + HIGH_VELOCITY); everyday, new-user and night-owl payments 0%. At a 0.5% fraud base rate these rates
+  would mean a precision of 2.8%. The overall rates depend on the scenario mix chosen; per-scenario rows are the
+  meaningful numbers.
+  Guards (set before the first run): takeover flagged ≥ 90%, everyday payments flagged ≤ 5%. Mechanism check:
+  raising review-at/block-at to 80/90 in application.yml made the takeover guard fail; restored.
+  Only the new test was run (2 tests pass); the full backend suite was not re-run (no main code changed).
