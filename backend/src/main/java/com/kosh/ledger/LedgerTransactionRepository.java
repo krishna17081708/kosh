@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 
 public interface LedgerTransactionRepository extends JpaRepository<LedgerTransaction, Long> {
@@ -22,5 +23,18 @@ public interface LedgerTransactionRepository extends JpaRepository<LedgerTransac
               and t.createdAt >= :from and t.createdAt < :to""")
     BigDecimal sumIncoming(@Param("accountId") Long accountId, @Param("type") TransactionType type,
                            @Param("status") TransactionStatus status,
+                           @Param("from") Instant from, @Param("to") Instant to);
+
+    /**
+     * Total of one type of transaction OUT of an account in [from, to), for the given statuses.
+     * The daily transfer limit counts COMPLETED + PENDING_REVIEW, not BLOCKED/REJECTED (PLAN D9).
+     * Uses index (from_account_id, created_at).
+     */
+    @Query("""
+            select coalesce(sum(t.amount), 0) from LedgerTransaction t
+            where t.fromAccountId = :accountId and t.type = :type and t.status in :statuses
+              and t.createdAt >= :from and t.createdAt < :to""")
+    BigDecimal sumOutgoing(@Param("accountId") Long accountId, @Param("type") TransactionType type,
+                           @Param("statuses") Collection<TransactionStatus> statuses,
                            @Param("from") Instant from, @Param("to") Instant to);
 }

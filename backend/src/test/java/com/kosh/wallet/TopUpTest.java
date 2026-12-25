@@ -6,6 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.kosh.TestData;
 import com.kosh.account.AccountRepository;
 import com.kosh.auth.AuthService;
+import com.kosh.common.BusinessDay;
 import com.kosh.auth.JwtService;
 import com.kosh.auth.RegisterRequest;
 import com.kosh.ledger.LedgerEntry;
@@ -118,8 +119,8 @@ class TopUpTest {
     void dayWindowFollowsKolkataMidnightNotUtc() {
         ZoneId kolkata = ZoneId.of("Asia/Kolkata");
         // 18:29:59 UTC = 23:59:59 IST on the 23rd; one second later it's the 24th in India, still the 23rd in UTC.
-        Instant[] before = TopUpService.dayWindow(Instant.parse("2026-12-23T18:29:59Z"), kolkata);
-        Instant[] after = TopUpService.dayWindow(Instant.parse("2026-12-23T18:30:00Z"), kolkata);
+        Instant[] before = BusinessDay.window(Instant.parse("2026-12-23T18:29:59Z"), kolkata);
+        Instant[] after = BusinessDay.window(Instant.parse("2026-12-23T18:30:00Z"), kolkata);
 
         assertEquals(Instant.parse("2026-12-22T18:30:00Z"), before[0]);
         assertNotEquals(before[0], after[0], "a new business day starts at Kolkata midnight");

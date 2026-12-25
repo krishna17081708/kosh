@@ -6,6 +6,7 @@ import com.kosh.account.AccountRepository;
 import com.kosh.account.AccountStatus;
 import com.kosh.account.SystemAccounts;
 import com.kosh.common.ApiException;
+import com.kosh.common.BusinessDay;
 import com.kosh.ledger.LedgerService;
 import com.kosh.ledger.LedgerTransaction;
 import com.kosh.ledger.LedgerTransactionRepository;
@@ -20,8 +21,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -69,7 +68,7 @@ public class TopUpService {
             throw new ApiException("ACCOUNT_FROZEN", HttpStatus.UNPROCESSABLE_CONTENT, "This wallet is frozen");
         }
         Instant now = clock.instant();
-        Instant[] today = dayWindow(now, clock.getZone());
+        Instant[] today = BusinessDay.window(now, clock.getZone());
         BigDecimal usedToday = transactions.sumIncoming(
                 walletId, TransactionType.TOPUP, TransactionStatus.COMPLETED, today[0], today[1]);
         if (usedToday.add(amount).compareTo(limits.maxPerDay()) > 0) {
@@ -85,14 +84,6 @@ public class TopUpService {
         return new TopUpResponse(tx.getReference(), amount, wallet.getBalance(), tx.getStatus());
     }
 
-    /**
-     * [start of today, start of tomorrow) in the business zone (D10, D11), as UTC instants for the query.
-     * At 00:30 in Kolkata it is still "yesterday" in UTC: using the server's UTC date would be wrong.
-     */
-    static Instant[] dayWindow(Instant now, ZoneId zone) {
-        LocalDate day = now.atZone(zone).toLocalDate();
-        return new Instant[] {day.atStartOfDay(zone).toInstant(), day.plusDays(1).atStartOfDay(zone).toInstant()};
-    }
 
     private static ApiException limitExceeded(String message) {
         return new ApiException("TOPUP_LIMIT_EXCEEDED", HttpStatus.UNPROCESSABLE_CONTENT, message);

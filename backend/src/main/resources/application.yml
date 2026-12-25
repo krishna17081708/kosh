@@ -54,6 +54,10 @@ kosh:
     # PLAN D17: simulated money stays realistic.
     max-per-top-up: 50000.00
     max-per-day: 100000.00
+  transfer:
+    # Confirmed by the developer 2026-12-25 (PLAN didn't fix values).
+    max-per-transfer: 50000.00
+    max-per-day: 100000.00
   admin:
     # Seeded on startup by AdminSeeder (PLAN §10). No defaults: a missing value fails startup.
     email: ${ADMIN_EMAIL}
