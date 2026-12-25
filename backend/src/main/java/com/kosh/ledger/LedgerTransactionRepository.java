@@ -1,6 +1,7 @@
 package com.kosh.ledger;
 
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -79,6 +80,27 @@ public interface LedgerTransactionRepository extends JpaRepository<LedgerTransac
             where t.status = com.kosh.ledger.TransactionStatus.PENDING_REVIEW
               and t.type = com.kosh.ledger.TransactionType.TRANSFER and t.createdAt < :cutoff""")
     long countHoldsCreatedBefore(@Param("cutoff") Instant cutoff);
+
+    // --- A user's own history (PLAN §9, D14). One rule, used by the list, the single lookup and the dashboard:
+    //     outgoing TOPUP/TRANSFER rows in any status, incoming ones only once COMPLETED. So a receiver never sees a
+    //     held, blocked or rejected transfer, and HOLD_RELEASE / HOLD_REFUND (internal settlement rows, from or to
+    //     SYSTEM_HOLD) never appear: the user sees the transfer itself, with its final status.
+    String VISIBLE_TO_WALLET = """
+            t.type in (com.kosh.ledger.TransactionType.TOPUP, com.kosh.ledger.TransactionType.TRANSFER)
+            and (t.fromAccountId = :walletId
+                 or (t.toAccountId = :walletId and t.status = com.kosh.ledger.TransactionStatus.COMPLETED))""";
+
+    @Query("select t from LedgerTransaction t where " + VISIBLE_TO_WALLET
+            + " and (:type is null or t.type = :type) order by t.createdAt desc, t.id desc")
+    Page<LedgerTransaction> findVisibleToWallet(@Param("walletId") Long walletId, @Param("type") TransactionType type,
+                                                Pageable page);
+
+    @Query("select t from LedgerTransaction t where t.reference = :reference and " + VISIBLE_TO_WALLET)
+    Optional<LedgerTransaction> findVisibleByReference(@Param("walletId") Long walletId,
+                                                       @Param("reference") String reference);
+
+    @Query("select t from LedgerTransaction t where " + VISIBLE_TO_WALLET + " and t.createdAt >= :from")
+    List<LedgerTransaction> findVisibleSince(@Param("walletId") Long walletId, @Param("from") Instant from);
 
     // --- Fraud history (PLAN §7, counting table D9). All filter on from_account_id first, so they use the index
     //     (from_account_id, created_at): cost grows with ONE sender's history, not with the whole table.

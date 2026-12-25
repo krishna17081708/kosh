@@ -41,7 +41,8 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Admins have no wallet (D15), so money endpoints are USER-only: an admin gets a clean 403.
-                        .requestMatchers("/api/wallet/**", "/api/transfers/**").hasRole("USER")
+                        .requestMatchers("/api/wallet/**", "/api/transfers/**", "/api/transactions/**", "/api/dashboard/**")
+                        .hasRole("USER")
                         .anyRequest().authenticated())
                 // Read the JWT before the authorization rules run. "Before UsernamePasswordAuthenticationFilter"
                 // is the conventional slot: early, after the context/header filters. (That filter itself is

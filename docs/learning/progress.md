@@ -185,6 +185,17 @@
   BEFORE the transaction and once per request (not per retry); stored via `tx.describe(note, category)`.
   Tests: categories, substrings don't match ("parents" ≠ rent), null/blank → OTHER, priority on two matches; a real
   transfer with note "lunch" is stored as FOOD. 84 tests passing.
+- Step 4 check (stored vs computed category): answer given at the developer's request.
+- Step 5 built: one visibility rule (`VISIBLE_TO_WALLET`: outgoing TOPUP/TRANSFER in any status, incoming only
+  COMPLETED; HOLD_RELEASE/HOLD_REFUND never listed) reused by `GET /api/transactions` (newest first, ?type, paging),
+  `GET /api/transactions/{ref}` and `GET /api/dashboard/summary?days=1..90` (balance, on-hold total, every Kolkata day
+  with money in/out of COMPLETED rows only, spending by category). Day grouping in Java (MySQL CONVERT_TZ needs
+  time-zone tables). Counterparty emails in 2 queries per page. Endpoints USER-only.
+  DEVIATION from PLAN §9 (needs the developer's confirmation): someone else's transaction → 404, not 403, so the
+  response never confirms a reference exists, and a receiver can't detect a pending hold (D14).
+  Tests: sender sees all 3 rows, receiver only the completed one (and 404 on the hold), stranger 404, filter, paging;
+  after approval the receiver sees the transfer once and no settlement row; admin 403; dashboard totals exclude the
+  hold. 87 tests passing.
 - Known limitation: more than 100 due holds in one run → the rest wait 15 min more (could break invariant 4's
   "48 h + one interval" bound at large volume).
 - Known gap: no audit record of WHO froze an account (only fraud reviews record the reviewer). Candidate for the
