@@ -88,3 +88,18 @@ rely on (`SecurityConfig`, admin controllers). Severity counts: Critical 0, High
 beyond the escaping check above; token theft through browser extensions; the admin account's own password strength.
 
 **Open items:** #8 with milestone 10 (serving config); #9 accepted for the demo; #10 is the developer's practice task.
+
+## 2026-12-26: follow-up on #3 and #8 (milestone 10, Docker Compose)
+
+- **#8 fixed** for the Docker setup: `frontend/nginx.conf` sends CSP with `frame-ancestors 'none'`, `X-Frame-Options:
+  DENY`, `nosniff` and `Referrer-Policy: no-referrer` on every response (checked with `curl -I` on `/` and an asset).
+  The Vite dev server still sends none of these; it is for development only.
+- **#3 partly fixed**: in Compose the app connects as `kosh_app` (DML only), and only Flyway's `kosh_migrator` can change
+  tables (checked: `DROP TABLE` as `kosh_app` is denied). Still open: `kosh_app` can `UPDATE`/`DELETE ledger_entries`;
+  a per-table `REVOKE` needs table-level grants after migration, and the development setup still uses one user.
+- **New, fixed before it shipped**: behind nginx every login would have come from nginx's IP, so 20 failures from anyone
+  would lock everyone out. The backend now trusts `X-Forwarded-For` only from the proxy
+  (`SERVER_FORWARD_HEADERS_STRATEGY=native`, backend port not published) and nginx overwrites the header. Checked: forged
+  headers from one client are ignored (429 after 20 failures), another client still gets 401.
+
+**Open items:** #3 (rest), #5, #6, #9 (accepted), #10.

@@ -1,0 +1,4 @@
+# Send Docker only the nginx config and the built files.
+*
+!nginx.conf
+!dist/

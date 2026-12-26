@@ -145,11 +145,34 @@ Needs Java 21+, Node 20.19+ or 22.12+ (built with Node 24), and a MySQL 8 databa
 4. Open http://localhost:5173, register a user, add money, send money. Sign in with the admin account from `.env` to
    reach the admin pages.
 
-### Docker Compose (in progress, not yet verified)
+### Docker Compose (verified 2026-12-26)
 
-`backend/Dockerfile` and `frontend/Dockerfile` (nginx, with security headers and the `/api` proxy) exist, and
-`docker-compose.yml` is being added in milestone 10. This section will say "verified" only after `docker compose up`
-has been run end to end.
+Needs Docker, plus the same Java and Node as above: the jar and the frontend files are built on your machine and the
+images only package them (building inside Docker was too slow on the network this was developed on; see the comment in
+`backend/Dockerfile`).
+
+1. In `.env`, also fill in `MYSQL_ROOT_PASSWORD`, `KOSH_MIGRATOR_PASSWORD` and `KOSH_APP_PASSWORD` (letters and
+   digits only). Compose refuses to start without them.
+2. Build and start:
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts/build.ps1
+   docker compose up -d
+   ```
+3. Open http://localhost:8088 (change it with `KOSH_WEB_PORT`).
+
+What runs:
+- **mysql** (8.4, data in the `mysql-data` volume). A first-start script creates two users: `kosh_migrator`, which
+  Flyway uses to create the schema, and `kosh_app`, which the running app uses and which can only read and write rows
+  (`SELECT, INSERT, UPDATE, DELETE`), not change tables.
+- **backend**, started only once MySQL reports healthy. It has no published port: the only way in is through nginx.
+- **frontend**: nginx serving the built app, forwarding `/api` to the backend and sending a Content-Security-Policy
+  (`frame-ancestors 'none'`, scripts and styles from Kosh only), `X-Frame-Options: DENY`, `nosniff` and
+  `Referrer-Policy: no-referrer`.
+
+Checked on 2026-12-26 with throwaway secrets: the stack started with Flyway applying V1–V3; the headers above are on
+the page and the assets; register, add money and the dashboard chart worked in a browser with no console errors; `DROP
+TABLE` as `kosh_app` was denied; 20 failed logins from one client got 429 even with a different forged
+`X-Forwarded-For` on each, while a client at another IP still got a normal 401.
 
 ## Tests
 

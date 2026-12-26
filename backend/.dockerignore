@@ -1,0 +1,3 @@
+# Send Docker only the built jar. Everything else (sources, logs, secrets) stays out of the build context.
+*
+!target/kosh-*.jar

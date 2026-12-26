@@ -461,3 +461,15 @@
   read them, dev run instructions (verified earlier), Docker Compose marked "not yet verified", test commands and
   counts (last full backend run 93; frontend 52), security summary, limitations. Every factual claim checked against
   code/records; two corrections made before committing (two reviews, not three; Vite needs Node 20.19+/22.12+).
+
+### 2026-12-26: milestone 10 steps 2 and 3 (Docker images + Compose)
+- Built: `backend/Dockerfile` (JRE 21, non-root uid 10001, packages the host-built jar), `frontend/Dockerfile` +
+  `nginx.conf` (unprivileged nginx, security headers, `/api` proxy, SPA fallback), `docker-compose.yml` (healthcheck-gated
+  start, two DB users), `docker/mysql/init/01-users.sh`, `scripts/build.ps1`.
+- Decision: build on the host, package in Docker (developer's choice). Cost: Java and Node needed on the building machine.
+  Rejected: multi-stage build inside Docker; on this network a container downloaded about 12× slower and Maven timed out
+  after 34 minutes.
+- Machine incident: C: filled up during the first build and damaged Docker's disk image; Docker was reset on C:.
+- Verified with throwaway secrets: images 572 MB (backend) and 90.7 MB (frontend); Flyway applied V1–V3 as the migrator;
+  headers present; browser flow with no console errors; `kosh_app` denied `DROP TABLE`; login limit per real client IP.
+- Not verified: CI (step 4), a cold run on a second machine.
