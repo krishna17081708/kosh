@@ -1,5 +1,7 @@
 # Kosh
 
+[![CI](https://github.com/krishna17081708/kosh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/krishna17081708/kosh/actions/workflows/ci.yml)
+
 A simulated digital wallet built around a **double-entry ledger** and **rule-based fraud detection**.
 Users add (simulated) money and send it to each other; every rupee is recorded twice, transfers are atomic, idempotent
 and safe under concurrency, suspicious transfers are held for an admin to review, and an admin can check at any time
@@ -189,7 +191,8 @@ cd frontend && npm test
 - **Frontend:** 52 component and unit tests (Vitest + Testing Library): routing and guards, the money pages' retry
   behaviour, dashboard states, admin confirmations.
 - **CI** (`.github/workflows/ci.yml`): every push runs the backend suite on Java 21, the frontend lint, tests and build,
-  then builds both Docker images from those outputs. Not yet run on GitHub: the workflow has not been pushed.
+  then builds both Docker images from those outputs. All three jobs passed on GitHub on 2026-12-26; the badge at
+  the top shows the latest result.
 
 ## Security
 
