@@ -1,0 +1,82 @@
+# Kosh CI: every push and pull request runs all backend and frontend checks, then proves both Docker images build.
+# Nothing is deployed or published, and no secrets are needed: tests use Testcontainers' throwaway MySQL.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, still-running check.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests (Java 21, MySQL via Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'      # the version the project targets, not the newer JDK used locally
+          cache: maven            # reuses ~/.m2 between runs, keyed on pom.xml
+      # `sh mvnw`, because mvnw is not marked executable in git (it was committed from Windows).
+      - name: Test and package
+        run: sh mvnw -B verify
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-jar
+          path: backend/target/kosh-*.jar
+          retention-days: 3
+
+  frontend:
+    name: Frontend lint, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci             # installs exactly what package-lock.json says
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build      # includes the TypeScript type check (tsc -b)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 3
+
+  images:
+    name: Docker images build
+    needs: [backend, frontend]  # only package what has passed its tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: backend-jar
+          path: backend/target
+      - uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - run: docker build -t kosh-backend:ci backend
+      - run: docker build -t kosh-frontend:ci frontend

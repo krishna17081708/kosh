@@ -184,10 +184,12 @@ cd frontend && npm test
 - **Backend:** unit tests (rules, engine, categoriser, money validation), integration tests against a real MySQL
   (register/login, top-up, transfers, holds, freezing, admin views, ledger health), idempotency tests, and concurrency
   tests (parallel transfers from one wallet, opposite transfers, parallel approvals, approval vs. expiry). Key mechanisms
-  were checked by removing them and watching the test fail. Last full run: 93 tests passing; the 2 simulation tests
-  added since were run on their own.
+  were checked by removing them and watching the test fail. Last full run (2026-12-26, `mvnw verify`): 95 tests
+  passing, including the 2 fraud simulation tests.
 - **Frontend:** 52 component and unit tests (Vitest + Testing Library): routing and guards, the money pages' retry
   behaviour, dashboard states, admin confirmations.
+- **CI** (`.github/workflows/ci.yml`): every push runs the backend suite on Java 21, the frontend lint, tests and build,
+  then builds both Docker images from those outputs. Not yet run on GitHub: the workflow has not been pushed.
 
 ## Security
 

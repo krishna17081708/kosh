@@ -473,3 +473,11 @@
 - Verified with throwaway secrets: images 572 MB (backend) and 90.7 MB (frontend); Flyway applied V1–V3 as the migrator;
   headers present; browser flow with no console errors; `kosh_app` denied `DROP TABLE`; login limit per real client IP.
 - Not verified: CI (step 4), a cold run on a second machine.
+
+### 2026-12-26: milestone 10 step 4 (GitHub Actions CI)
+- Built: `.github/workflows/ci.yml` with three jobs: backend `sh mvnw -B verify` (Java 21, Maven cache), frontend
+  `npm ci`, lint, test, build (Node 22), then an images job that builds both Docker images from the two jobs' outputs.
+  Read-only permissions, no secrets, older runs on the same branch cancelled.
+- Verified locally with the same commands: backend 95 tests, BUILD SUCCESS in 55 s; frontend lint clean, 52 tests,
+  build OK, lockfile in sync. Action versions are the latest releases on 2026-12-26.
+- Not verified: the workflow on GitHub itself (needs a push; the developer decides when).
