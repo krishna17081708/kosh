@@ -14,3 +14,7 @@ frontend/dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Claude Code local configuration
+CLAUDE.md
+.claude/
