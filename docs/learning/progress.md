@@ -481,3 +481,7 @@
 - Verified locally with the same commands: backend 95 tests, BUILD SUCCESS in 55 s; frontend lint clean, 52 tests,
   build OK, lockfile in sync. Action versions are the latest releases on 2026-12-26.
 - Not verified: the workflow on GitHub itself (needs a push; the developer decides when).
+- 2026-12-26, first CI run failed (backend job): tests read JWT_SECRET and ADMIN_* from the developer's `.env`, which CI
+  does not have. Reproduced locally by running the suite from a copy with no `.env` nearby. Fix: fixed fake test values
+  in the surefire `systemPropertyVariables`, so tests never use real secrets. Verified: 95/95 pass both without `.env`
+  and in the real repo. Lesson: "passes on my machine" hid a dependency on a local file.

@@ -121,6 +121,12 @@
                 <configuration>
                     <systemPropertyVariables>
                         <kosh.scheduling.enabled>false</kosh.scheduling.enabled>
+                        <!-- Tests use their own fixed, fake secrets, never the developer's .env: the suite then runs
+                             the same way on every machine and in CI (which has no .env). System properties beat
+                             the imported .env file, so these win locally too. -->
+                        <kosh.jwt.secret>a29zaC10ZXN0LW9ubHktand0LXNlY3JldC1uZXZlci11c2UtaW4tcHJvZHVjdGlvbg==</kosh.jwt.secret>
+                        <kosh.admin.email>admin@kosh.test</kosh.admin.email>
+                        <kosh.admin.password>test-admin-password-not-real</kosh.admin.password>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
